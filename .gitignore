@@ -1,0 +1,8 @@
+build/
+dist/
+node_modules/
+app/bin/*
+!app/bin/.gitkeep
+relay/relay-*
+*.ipk
+.DS_Store

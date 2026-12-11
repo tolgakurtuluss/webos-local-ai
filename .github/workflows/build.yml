@@ -1,0 +1,51 @@
+name: build-ipk
+on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  llama:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        arch: [armv7, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake make git
+          if [ "${{ matrix.arch }}" = armv7 ]; then sudo apt-get install -y gcc-arm-linux-gnueabi g++-arm-linux-gnueabi; else sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu; fi
+      - name: Build llama-server
+        run: ARCH=${{ matrix.arch }} scripts/build-llama.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: "llama-${{ matrix.arch }}", path: "build/llama-server-${{ matrix.arch }}" }
+  package:
+    needs: llama
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Checks
+        run: |
+          npm install -g @webos-tools/cli
+          node --check service/service.js
+          sh -n app/start.sh
+          node -e "const fs=require('fs');fs.writeFileSync('/tmp/l.js',fs.readFileSync('app/lang.js','utf8')+';module.exports=LANGS');const L=require('/tmp/l.js');const en=Object.keys(L.en);for(const k of Object.keys(L)){const m=en.filter(x=>!(x in L[k]));if(m.length){console.error(k,'missing:',m.join());process.exit(1)}}"
+      - uses: actions/download-artifact@v4
+        with: { path: build, pattern: "llama-*", merge-multiple: true }
+      - name: Build relay and package
+        run: |
+          scripts/build-relay.sh
+          scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: ipk, path: dist/*.ipk }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with: { files: dist/*.ipk }
