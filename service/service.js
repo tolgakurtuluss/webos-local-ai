@@ -1,4 +1,4 @@
-// Uygulamanin sekmelerinden relay'i baslatip durdurmak icin kucuk Luna servisi.
+// YEREL: uygulamanin sekmelerinden relay'i baslatip durdurmak icin kucuk Luna servisi.
 var Service = require('webos-service');
 var cp = require('child_process');
 var fs = require('fs');

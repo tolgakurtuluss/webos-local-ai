@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+- The app is now called **YEREL** in every language, the launcher title and the documentation.
+- README: screenshots with captions (`docs/screenshots`). The API key shown in one screenshot is hidden.
+
 ## 0.5.1
 - App id renamed to `com.tk.localai` (vendor "TK"); the developer is shown in Settings → About.
 - New logo: four olive-green panes with black shadows and a white-to-cream pulse line (`app/logo.svg`, launcher icons regenerated).

@@ -1,7 +1,7 @@
 /* Çeviriler / Translations. Yeni dil eklemek için bir blok kopyalayıp çevirin ve _n alanını doldurun. */
 var LANGS = {
 tr: {_n:"Türkçe",
-app:"Yerel AI",brand_sub:"Cihazda çalışan asistan",
+app:"YEREL",brand_sub:"Cihazda çalışan asistan",
 n_chat:"Sohbet",n_models:"Modeller",n_diag:"Tanılama",n_api:"API",n_set:"Ayarlar",
 qr_t:"Telefonla yaz",qr_p:"QR’ı kamerayla okut",qr_new:"Yeni kod",qr_phone:" · telefon bağlı",
 p_eng_off:"Motor kapalı",p_loading:"Model yükleniyor",p_ready:"Hazır · {m}",p_srv_off:"Servis kapalı",
@@ -23,7 +23,7 @@ a_t:"API",a_intro:"Ağındaki diğer uygulamalar bu modeli kullanabilsin. OpenAI
 e_bad_req:"Geçersiz istek",e_bad_name:"Geçersiz ad",e_not_found:"Bulunamadı",e_no_model:"Model seçilmedi",e_no_file:"Model dosyası bulunamadı",e_start_fail:"Motor başlatılamadı",e_exists:"Bu dosya zaten indirilmiş",e_disk:"Depolama alanı yetersiz",e_busy:"Başka bir indirme sürüyor",e_search_fail:"Arama başarısız",e_repo_read:"Depo okunamadı",e_limit:"Sınıra ulaşıldı",e_not_ready:"Motor hazır değil",e_unauthorized:"Geçersiz API anahtarı",e_api_disabled:"API erişimi kapalı",e_upstream:"Motor hatası",e_dl_conn:"Bağlantı hatası",e_dl_http:"Sunucu hata yanıtı verdi (HTTP)",e_dl_write:"Yazma hatası",e_dl_cancel:"İptal edildi",e_dl_cut:"İndirme kesildi",e_dl_sha:"Doğrulama başarısız (sha256), dosya silindi",e_error:"Hata"
 },
 en: {_n:"English",
-app:"Local AI",brand_sub:"Assistant running on your device",
+app:"YEREL",brand_sub:"Assistant running on your device",
 n_chat:"Chat",n_models:"Models",n_diag:"Diagnostics",n_api:"API",n_set:"Settings",
 qr_t:"Write from your phone",qr_p:"Scan the QR with your camera",qr_new:"New code",qr_phone:" · phone connected",
 p_eng_off:"Engine off",p_loading:"Loading model",p_ready:"Ready · {m}",p_srv_off:"Service off",
@@ -45,7 +45,7 @@ a_t:"API",a_intro:"Let other apps on your network use this model. Provides an Op
 e_bad_req:"Invalid request",e_bad_name:"Invalid name",e_not_found:"Not found",e_no_model:"No model selected",e_no_file:"Model file not found",e_start_fail:"Could not start the engine",e_exists:"This file is already downloaded",e_disk:"Not enough storage space",e_busy:"Another download is in progress",e_search_fail:"Search failed",e_repo_read:"Could not read the repository",e_limit:"Limit reached",e_not_ready:"The engine is not ready",e_unauthorized:"Invalid API key",e_api_disabled:"API access is disabled",e_upstream:"Engine error",e_dl_conn:"Connection error",e_dl_http:"Server returned an HTTP error",e_dl_write:"Write error",e_dl_cancel:"Cancelled",e_dl_cut:"Download interrupted",e_dl_sha:"Verification failed (sha256), file removed",e_error:"Error"
 },
 de: {_n:"Deutsch",
-app:"Lokale KI",brand_sub:"Assistent auf deinem Gerät",
+app:"YEREL",brand_sub:"Assistent auf deinem Gerät",
 n_chat:"Chat",n_models:"Modelle",n_diag:"Diagnose",n_api:"API",n_set:"Einstellungen",
 qr_t:"Per Handy schreiben",qr_p:"QR-Code mit der Kamera scannen",qr_new:"Neuer Code",qr_phone:" · Handy verbunden",
 p_eng_off:"Engine aus",p_loading:"Modell wird geladen",p_ready:"Bereit · {m}",p_srv_off:"Dienst aus",
@@ -67,7 +67,7 @@ a_t:"API",a_intro:"Lass andere Apps in deinem Netzwerk dieses Modell nutzen. Bie
 e_bad_req:"Ungültige Anfrage",e_bad_name:"Ungültiger Name",e_not_found:"Nicht gefunden",e_no_model:"Kein Modell ausgewählt",e_no_file:"Modelldatei nicht gefunden",e_start_fail:"Engine konnte nicht gestartet werden",e_exists:"Diese Datei ist bereits heruntergeladen",e_disk:"Nicht genug Speicherplatz",e_busy:"Ein anderer Download läuft",e_search_fail:"Suche fehlgeschlagen",e_repo_read:"Repository konnte nicht gelesen werden",e_limit:"Limit erreicht",e_not_ready:"Die Engine ist nicht bereit",e_unauthorized:"Ungültiger API-Schlüssel",e_api_disabled:"API-Zugriff ist deaktiviert",e_upstream:"Engine-Fehler",e_dl_conn:"Verbindungsfehler",e_dl_http:"Server antwortete mit HTTP-Fehler",e_dl_write:"Schreibfehler",e_dl_cancel:"Abgebrochen",e_dl_cut:"Download unterbrochen",e_dl_sha:"Prüfung fehlgeschlagen (sha256), Datei entfernt",e_error:"Fehler"
 },
 fr: {_n:"Français",
-app:"IA locale",brand_sub:"Assistant sur votre appareil",
+app:"YEREL",brand_sub:"Assistant sur votre appareil",
 n_chat:"Discussion",n_models:"Modèles",n_diag:"Diagnostic",n_api:"API",n_set:"Réglages",
 qr_t:"Écrire depuis le téléphone",qr_p:"Scannez le QR avec l’appareil photo",qr_new:"Nouveau code",qr_phone:" · téléphone connecté",
 p_eng_off:"Moteur arrêté",p_loading:"Chargement du modèle",p_ready:"Prêt · {m}",p_srv_off:"Service arrêté",
@@ -89,7 +89,7 @@ a_t:"API",a_intro:"Permettez à d’autres applications de votre réseau d’uti
 e_bad_req:"Requête invalide",e_bad_name:"Nom invalide",e_not_found:"Introuvable",e_no_model:"Aucun modèle sélectionné",e_no_file:"Fichier du modèle introuvable",e_start_fail:"Impossible de démarrer le moteur",e_exists:"Ce fichier est déjà téléchargé",e_disk:"Espace de stockage insuffisant",e_busy:"Un autre téléchargement est en cours",e_search_fail:"Échec de la recherche",e_repo_read:"Impossible de lire le dépôt",e_limit:"Limite atteinte",e_not_ready:"Le moteur n’est pas prêt",e_unauthorized:"Clé API invalide",e_api_disabled:"L’accès API est désactivé",e_upstream:"Erreur du moteur",e_dl_conn:"Erreur de connexion",e_dl_http:"Le serveur a renvoyé une erreur HTTP",e_dl_write:"Erreur d’écriture",e_dl_cancel:"Annulé",e_dl_cut:"Téléchargement interrompu",e_dl_sha:"Échec de la vérification (sha256), fichier supprimé",e_error:"Erreur"
 },
 es: {_n:"Español",
-app:"IA local",brand_sub:"Asistente en tu dispositivo",
+app:"YEREL",brand_sub:"Asistente en tu dispositivo",
 n_chat:"Chat",n_models:"Modelos",n_diag:"Diagnóstico",n_api:"API",n_set:"Ajustes",
 qr_t:"Escribe desde el móvil",qr_p:"Escanea el QR con la cámara",qr_new:"Código nuevo",qr_phone:" · móvil conectado",
 p_eng_off:"Motor apagado",p_loading:"Cargando modelo",p_ready:"Listo · {m}",p_srv_off:"Servicio apagado",

@@ -1,4 +1,6 @@
-# Local AI for LG webOS
+# YEREL
+
+**A local AI assistant for LG webOS TVs**
 
 Run a small language model **on your LG webOS TV** and chat with it from the TV, from your phone (QR code),
 or from other apps on your network (OpenAI-compatible API). Everything runs locally, no cloud.
@@ -6,6 +8,54 @@ or from other apps on your network (OpenAI-compatible API). Everything runs loca
 Developed by TK. [Türkçe README](README.tr.md)
 
 <img src="app/logo.svg" width="96" alt="logo">
+
+## Screenshots
+Screenshots from a real TV (ARMv7, ~1.1 GB RAM) running SmolLM2 135M.
+
+### Chat: start screen
+Suggestions for a quick start and the QR card for typing from your phone.
+
+<img src="docs/screenshots/01-chat.png" width="720" alt="Chat start screen">
+
+### Chat: streaming reply
+A reply generated on the TV itself.
+
+<img src="docs/screenshots/02-chat-reply.png" width="720" alt="Chat reply">
+
+### Models: device check and recommendations
+The device check and the models that fit this TV, with download buttons.
+
+<img src="docs/screenshots/03-models.png" width="720" alt="Models tab">
+
+### Diagnostics: live CPU, memory and model process
+Per-core CPU, memory/swap, model process usage, temperature and generation speed (4.1 tokens/s here).
+
+<img src="docs/screenshots/04-diagnostics.png" width="720" alt="Diagnostics tab">
+
+### Diagnostics: another sample
+The same tab at 1.9 tokens/s.
+
+<img src="docs/screenshots/05-diagnostics-idle.png" width="720" alt="Diagnostics tab, second sample">
+
+### API: OpenAI-compatible endpoint and keys
+Enable network access, create keys and copy a ready-to-use request (the key is hidden in this image).
+
+<img src="docs/screenshots/06-api.png" width="720" alt="API tab">
+
+### Settings: language, service, port and parameters
+Language (5 languages), background service with a configurable port, AI engine controls and parameters.
+
+<img src="docs/screenshots/07-settings.png" width="720" alt="Settings tab">
+
+### Settings: system prompt and engine log
+The system prompt and the engine log, with prompt and generation speeds per request.
+
+<img src="docs/screenshots/08-engine-log.png" width="720" alt="Settings, system prompt and engine log">
+
+### Using the TV from another device
+An Android chat client pointed at the TV's OpenAI-compatible endpoint, and a conversation with the model running on the TV.
+
+<img src="docs/screenshots/09-client-server-setup.jpg" width="300" alt="Client app server setup"> <img src="docs/screenshots/10-client-chat.jpg" width="300" alt="Client app chat">
 
 ## Features
 - **On-device LLM**: `llama.cpp` cross-compiled for ARMv7 (NEON), packaged as a webOS `.ipk`.
@@ -33,10 +83,10 @@ Developed by TK. [Türkçe README](README.tr.md)
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.1_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.2_all.ipk","subscribe":true}'
    ```
    (`ares-install` from the webOS CLI works too.)
-3. Open **Local AI** (Yerel AI). On first run choose a port (default 8884), then pick a model on the Models tab.
+3. Open **YEREL**. On first run choose a port (default 8884), then pick a model on the Models tab.
 
 If the app cannot start its service, it shows the command to run once over SSH:
 `sh /media/developer/apps/usr/palm/applications/com.tk.localai/start.sh start 8884`.
@@ -64,6 +114,7 @@ service. You can then remove the old app:
 | `service/` | Luna JS service that starts/stops the relay from the app |
 | `relay/` | Go server: model manager, llama-server supervisor, diagnostics, phone bridge, API keys/endpoints |
 | `scripts/` | build and packaging scripts |
+| `docs/` | API and compatibility docs, `screenshots/` used by this README |
 
 ## Add a language
 Copy a block in `app/lang.js`, translate the values and set `_n` to the language name. CI checks that every

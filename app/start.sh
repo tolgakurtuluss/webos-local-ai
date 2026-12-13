@@ -1,5 +1,5 @@
 #!/bin/sh
-# Yerel AI arka plan servisini (relay) yonetir. Uygulama bunu Luna servisi uzerinden calistirir.
+# YEREL arka plan servisini (relay) yonetir. Uygulama bunu Luna servisi uzerinden calistirir.
 # Elle: sh /media/developer/apps/usr/palm/applications/com.tk.localai/start.sh [start|stop|status] [port]
 APP="$(cd "$(dirname "$0")" && pwd)"
 DIR=/home/root/llm

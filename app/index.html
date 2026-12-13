@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yerel AI</title>
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YEREL</title>
 <style>
 @font-face{font-family:Geist;font-weight:400;font-display:swap;src:url(ui/fonts/Geist-Regular.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:500;font-display:swap;src:url(ui/fonts/Geist-Medium.woff2) format("woff2")}
@@ -101,7 +101,7 @@ pre:empty{display:none}
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script>
-var VER='0.5.1',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.5.2',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}

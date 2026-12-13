@@ -1,4 +1,6 @@
-# LG webOS için Yerel Yapay Zekâ
+# YEREL
+
+**LG webOS TV'ler için yerel yapay zekâ**
 
 LG webOS televizyonunun **içinde** küçük bir dil modeli çalıştırır. TV'den, telefondan (QR kod) ya da ağdaki
 diğer uygulamalardan (OpenAI uyumlu API) sohbet edebilirsin. Her şey yerelde çalışır, bulut yok.
@@ -6,6 +8,54 @@ diğer uygulamalardan (OpenAI uyumlu API) sohbet edebilirsin. Her şey yerelde �
 TK tarafından geliştirildi. [English README](README.md)
 
 <img src="app/logo.svg" width="96" alt="logo">
+
+## Ekran görüntüleri
+Gerçek bir TV'den (ARMv7, ~1.1 GB RAM) SmolLM2 135M ile alındı.
+
+### Sohbet: başlangıç ekranı
+Hızlı başlangıç önerileri ve telefondan yazmak için QR kartı.
+
+<img src="docs/screenshots/01-chat.png" width="720" alt="Sohbet başlangıç ekranı">
+
+### Sohbet: akan yanıt
+Doğrudan TV'nin kendisinde üretilen bir yanıt.
+
+<img src="docs/screenshots/02-chat-reply.png" width="720" alt="Sohbet yanıtı">
+
+### Modeller: cihaz kontrolü ve öneriler
+Cihaz kontrolü ve bu TV'ye uyan modeller, indirme düğmeleriyle.
+
+<img src="docs/screenshots/03-models.png" width="720" alt="Modeller sekmesi">
+
+### Tanılama: canlı işlemci, bellek ve model süreci
+Çekirdek bazlı işlemci, bellek/takas, süreç kullanımı, sıcaklık ve üretim hızı (burada 4.1 token/sn).
+
+<img src="docs/screenshots/04-diagnostics.png" width="720" alt="Tanılama sekmesi">
+
+### Tanılama: başka bir örnek
+Aynı sekme, 1.9 token/sn'de.
+
+<img src="docs/screenshots/05-diagnostics-idle.png" width="720" alt="Tanılama sekmesi, ikinci örnek">
+
+### API: OpenAI uyumlu uç nokta ve anahtarlar
+Ağ erişimini aç, anahtar oluştur ve hazır isteği kopyala (bu görüntüde anahtar gizlendi).
+
+<img src="docs/screenshots/06-api.png" width="720" alt="API sekmesi">
+
+### Ayarlar: dil, servis, port ve parametreler
+Dil (5 dil), ayarlanabilir portlu arka plan servisi, yapay zekâ motoru denetimleri ve parametreler.
+
+<img src="docs/screenshots/07-settings.png" width="720" alt="Ayarlar sekmesi">
+
+### Ayarlar: sistem komutu ve motor günlüğü
+Sistem komutu ve her istek için istem/üretim hızlarını gösteren motor günlüğü.
+
+<img src="docs/screenshots/08-engine-log.png" width="720" alt="Ayarlar, sistem komutu ve motor günlüğü">
+
+### TV'yi başka bir cihazdan kullanma
+TV'nin OpenAI uyumlu uç noktasına bağlanmış bir Android sohbet istemcisi ve TV'de çalışan modelle bir konuşma.
+
+<img src="docs/screenshots/09-client-server-setup.jpg" width="300" alt="İstemci uygulaması sunucu ayarı"> <img src="docs/screenshots/10-client-chat.jpg" width="300" alt="İstemci uygulaması sohbet">
 
 ## Özellikler
 - **Cihazda LLM**: ARMv7 (NEON) için derlenmiş `llama.cpp`, webOS `.ipk` olarak paketlenmiş.
@@ -33,9 +83,9 @@ TK tarafından geliştirildi. [English README](README.md)
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.1_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.2_all.ipk","subscribe":true}'
    ```
-3. **Yerel AI** uygulamasını aç. İlk açılışta port seç (varsayılan 8884), sonra Modeller sekmesinden model indir.
+3. **YEREL** uygulamasını aç. İlk açılışta port seç (varsayılan 8884), sonra Modeller sekmesinden model indir.
 
 Uygulama servisini başlatamazsa SSH ile bir kez çalıştırılacak komutu gösterir:
 `sh /media/developer/apps/usr/palm/applications/com.tk.localai/start.sh start 8884`.
