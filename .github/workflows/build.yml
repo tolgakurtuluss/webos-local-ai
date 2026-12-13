@@ -3,6 +3,11 @@ on:
   push: { branches: [main], tags: ['v*'] }
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (for example, v0.5.3)'
+        required: false
+        default: 'v0.5.2'
 permissions:
   contents: write
 jobs:
@@ -46,6 +51,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ipk, path: dist/*.ipk }
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
-        with: { files: dist/*.ipk }
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          files: dist/*.ipk
