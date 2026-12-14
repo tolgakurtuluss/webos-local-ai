@@ -1,13 +1,14 @@
 # YEREL
+<img src="app/logo.svg" width="96" alt="logo">
 
 **A local AI assistant for LG webOS TVs**
 
 Run a small language model **on your LG webOS TV** and chat with it from the TV, from your phone (QR code),
 or from other apps on your network (OpenAI-compatible API). Everything runs locally, no cloud.
 
-[Türkçe README](README.tr.md)
+[🇹🇷 README](README.tr.md)
 
-<img src="app/logo.svg" width="96" alt="logo">
+
 
 ## Screenshots
 Screenshots from a real TV (ARMv7, ~1.1 GB RAM) running SmolLM2 135M.
@@ -32,13 +33,8 @@ Per-core CPU, memory/swap, model process usage, temperature and generation speed
 
 <img src="docs/screenshots/04-diagnostics.png" width="720" alt="Diagnostics tab">
 
-### Diagnostics: another sample
-The same tab at 1.9 tokens/s.
-
-<img src="docs/screenshots/05-diagnostics-idle.png" width="720" alt="Diagnostics tab, second sample">
-
 ### API: OpenAI-compatible endpoint and keys
-Enable network access, create keys and copy a ready-to-use request (the key is hidden in this image).
+Enable network access, create keys and copy a ready-to-use request.
 
 <img src="docs/screenshots/06-api.png" width="720" alt="API tab">
 
@@ -101,12 +97,6 @@ scripts/package.sh       # dist/com.tk.localai_<version>_all.ipk
 ```
 The `.github/workflows/build.yml` workflow does the same on every push and attaches the `.ipk` to tagged releases.
 
-## Upgrading from 0.5.0 or older
-The app id changed from the old id to `com.tk.localai` in 0.5.1, so it installs as a separate app and keeps your
-models and settings (`/home/root/llm`). On first start it asks for a port again and replaces the old background
-service. You can then remove the old app:
-`luna-send -i -f luna://com.webos.appInstallService/dev/remove '{"id":"<old-app-id>","subscribe":true}'`.
-
 ## Layout
 | Path | What |
 |---|---|
@@ -126,9 +116,6 @@ language has all the keys of `en`. The phone page strings are in `app/ui/m.html`
   API is enabled and they send a valid key.
 - API keys are stored in plain text in `/home/root/llm/api.json` (mode 0600). Traffic is plain HTTP, so use
   it on a trusted network only.
-
-## Roadmap
-Remote microphone input and triggering LG (Luna) services from the assistant.
 
 ## License
 MIT, see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md). Models have their own licenses.
