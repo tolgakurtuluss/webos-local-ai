@@ -4,7 +4,7 @@ Enable it in the app: **API** tab → *Enable*. Then create a key per app. Base 
 for example `http://192.168.1.50:8884`. One request is processed at a time; others wait in the queue.
 
 Authentication for network clients: `Authorization: Bearer sk-...` (or `X-API-Key: sk-...`).
-Requests from the TV itself do not need a key.
+Requests from the TV itself without a browser origin (for example `curl` over SSH) do not need a key; requests made by a web page on the TV do.
 
 ## OpenAI-compatible: `/v1/*`
 Proxied to the running `llama-server` (chat completions with streaming, `GET /v1/models`, ...).
@@ -38,4 +38,4 @@ Responses use `{"error": "<code>", "detail": "..."}`. Common codes: `unauthorize
 `not_ready` (503, engine not running or still loading), `not_found` (404), `bad_req` (400), `upstream` (502).
 
 ## Not exposed to the network
-Management endpoints (`/api/*`, `/health`) answer only to the TV itself.
+Management endpoints (`/api/*`, `/health`) answer only to the TV itself and need the admin token that the app reads at start (header `X-Yerel-Admin`). The token changes every time the background service starts.

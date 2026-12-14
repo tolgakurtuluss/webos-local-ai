@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.5.3"
+const version = "0.5.4"
 
 // CodeErr: arayüzde çevrilebilen hata kodu.
 type CodeErr struct{ Code, Detail string }
@@ -110,6 +110,10 @@ func authOK(r *http.Request) bool {
 // apiGuard: yerel istekler serbest; ağdan gelenler için API açık ve anahtar geçerli olmalı.
 func apiGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if local(r) && browserFromWeb(r) && !adminOK(r) && !authOK(r) {
+			jerr(w, 401, "unauthorized")
+			return
+		}
 		if !local(r) {
 			apiMu.Lock()
 			en := apiSt.Enabled

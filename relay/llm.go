@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -135,16 +136,71 @@ func llmStart() error {
 	llmMu.Lock()
 	llmCmd, llmModel, llmStarted = cmd, c.Model, time.Now()
 	llmMu.Unlock()
+	llmMu.Lock()
+	llmWant = true
+	llmMu.Unlock()
 	go func() {
-		cmd.Wait()
+		werr := cmd.Wait()
 		lf.Close()
 		llmMu.Lock()
+		crashed := llmCmd == cmd && llmWant
 		if llmCmd == cmd {
 			llmCmd = nil
 		}
 		llmMu.Unlock()
+		if crashed {
+			onCrash(werr)
+		}
 	}()
 	return nil
+}
+
+// Motor beklenmedik şekilde kapanırsa (ör. bellek yetersizliği) 5 dakikada en fazla 3 kez yeniden başlatılır.
+var (
+	llmWant    bool
+	crashCount int
+	crashTimes []time.Time
+	lastCrash  string
+)
+
+func onCrash(err error) {
+	msg := "exit"
+	if err != nil {
+		msg = err.Error()
+	}
+	if b, e := os.ReadFile(filepath.Join(dataDir, "server.log")); e == nil {
+		os.WriteFile(filepath.Join(dataDir, "server.crash.log"), b, 0644)
+	}
+	llmMu.Lock()
+	crashCount++
+	lastCrash = msg
+	recent := []time.Time{}
+	for _, t := range crashTimes {
+		if time.Since(t) < 5*time.Minute {
+			recent = append(recent, t)
+		}
+	}
+	recent = append(recent, time.Now())
+	crashTimes = recent
+	n := len(recent)
+	llmMu.Unlock()
+	log.Printf("llama-server kapandı (%s), son 5 dk içinde %d. kez", msg, n)
+	if n > 3 {
+		llmMu.Lock()
+		llmWant = false
+		llmMu.Unlock()
+		log.Printf("yeniden başlatma sınırına ulaşıldı, motor kapalı bırakıldı")
+		return
+	}
+	time.Sleep(time.Duration(n*2) * time.Second)
+	llmMu.Lock()
+	still := llmWant && llmCmd == nil
+	llmMu.Unlock()
+	if still {
+		if e := llmStart(); e != nil {
+			log.Printf("yeniden başlatılamadı: %v", e)
+		}
+	}
 }
 
 func llmGone(cmd *exec.Cmd) bool {
@@ -156,6 +212,7 @@ func llmGone(cmd *exec.Cmd) bool {
 func llmStop() {
 	llmMu.Lock()
 	cmd := llmCmd
+	llmWant = false
 	llmMu.Unlock()
 	if cmd == nil {
 		return
@@ -179,7 +236,8 @@ func serverStatus() map[string]interface{} {
 		up = int(time.Since(llmStarted).Seconds())
 	}
 	rm := llmModel
+	cc, lc := crashCount, lastCrash
 	llmMu.Unlock()
 	run := llmRunning()
-	return map[string]interface{}{"running": run, "ready": run && llmReady(), "model": getCfg().Model, "runningModel": rm, "uptime": up}
+	return map[string]interface{}{"running": run, "ready": run && llmReady(), "model": getCfg().Model, "runningModel": rm, "uptime": up, "crashes": cc, "lastCrash": lc}
 }

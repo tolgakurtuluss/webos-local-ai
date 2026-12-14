@@ -33,7 +33,7 @@ LLAMA="$(pick llama-server)"; RELAY="$(pick relay)"
 pkill llama-server 2>/dev/null
 chmod +x "$LLAMA" "$RELAY"
 if command -v setsid >/dev/null 2>&1; then S=setsid; else S=""; fi
-$S nohup "$RELAY" -listen ":$PORT" -llama "$LLAMA" -data "$DIR" -ui "$APP/ui" > "$DIR/relay.log" 2>&1 &
+$S nohup "$RELAY" -listen ":$PORT" -llama "$LLAMA" -data "$DIR" -ui "$APP/ui" -token-file "$APP/admin.token" > "$DIR/relay.log" 2>&1 &
 echo $! > "$PIDF"
 echo "$PORT" > "$DIR/port"
 echo "Baslatildi ($ARCH)"

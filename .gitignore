@@ -6,3 +6,4 @@ app/bin/*
 relay/relay-*
 *.ipk
 .DS_Store
+app/admin.token

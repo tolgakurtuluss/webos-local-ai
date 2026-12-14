@@ -7,7 +7,7 @@ on:
       release_tag:
         description: 'Release tag (for example, v0.5.3)'
         required: false
-        default: 'v0.5.3'
+        default: 'v0.5.4'
 permissions:
   contents: write
 jobs:
@@ -44,6 +44,8 @@ jobs:
           node -e "const fs=require('fs');fs.writeFileSync('/tmp/l.js',fs.readFileSync('app/lang.js','utf8')+';module.exports=LANGS');const L=require('/tmp/l.js');const en=Object.keys(L.en);for(const k of Object.keys(L)){const m=en.filter(x=>!(x in L[k]));if(m.length){console.error(k,'missing:',m.join());process.exit(1)}}"
       - uses: actions/download-artifact@v4
         with: { path: build, pattern: "llama-*", merge-multiple: true }
+      - name: Go tests
+        run: cd relay && go vet ./... && go test ./...
       - name: Build relay and package
         run: |
           scripts/build-relay.sh

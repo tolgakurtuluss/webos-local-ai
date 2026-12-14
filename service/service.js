@@ -7,6 +7,11 @@ var path = require('path');
 var service = new Service('com.tk.localai.service');
 var APP = path.resolve(__dirname, '../../applications/com.tk.localai');
 var PIDF = '/home/root/llm/relay.pid';
+var TOKF = APP + '/admin.token';
+
+function adminToken() {
+  try { return fs.readFileSync(TOKF, 'utf8').trim(); } catch (e) { return ''; }
+}
 
 function run(mode, port, cb) {
   cp.execFile('/bin/sh', [APP + '/start.sh', mode, String(port || 8884)], { timeout: 20000 }, function (err, out, errout) {
@@ -33,5 +38,5 @@ service.register('status', function (m) {
     process.kill(parseInt(fs.readFileSync(PIDF, 'utf8'), 10), 0);
     running = true;
   } catch (e) {}
-  m.respond({ returnValue: true, running: running, app: APP, node: process.version });
+  m.respond({ returnValue: true, running: running, app: APP, node: process.version, adminToken: running ? adminToken() : '' });
 });

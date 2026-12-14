@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.4
+- Security: management endpoints now need a per-start admin token that only the app can read (Luna service or `admin.token` in the app folder). Web pages opened in the TV browser can no longer read API keys or change settings. CORS for management endpoints is limited to the app itself.
+- Security: requests to `/v1` and `/e/*` that come from a web page on the TV need an API key; tools without a browser origin (curl on the TV) work as before.
+- Security: the phone code is now 16 hex characters and wrong codes are limited to 10 per minute per IP.
+- Stability: if the engine exits unexpectedly it is restarted automatically (up to 3 times in 5 minutes); the previous log is kept as `server.crash.log` and Settings shows the crash count.
+- UI: percentages are formatted per language (16% / 16 % / %16); "Generation speed" is now "Last reply speed".
+- CI: Go unit tests (`relay/security_test.go`) run before packaging.
+
 ## 0.5.3
 - Release workflow now publishes the `.ipk`, source archives (`.zip` and `.tar.gz`), `SHA256SUMS.txt` and `BUILD_INFO.txt`, and prints the checksums in the job summary.
 - Removed the developer line from the READMEs and from Settings → About.

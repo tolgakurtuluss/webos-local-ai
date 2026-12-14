@@ -101,7 +101,7 @@ pre:empty{display:none}
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script>
-var VER='0.5.3',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.5.4',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}
@@ -111,7 +111,11 @@ function $(i){return document.getElementById(i)}
 function h(tg,c,x,k){var e=document.createElement(tg);if(c)e.className=c;if(x!=null)e.textContent=x;if(k)for(var i=0;i<k.length;i++)e.appendChild(k[i]);return e}
 function btn(txt,cls,fn){var b=h('button','btn '+(cls||''),txt);b.type='button';b.onclick=fn;return b}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function api(p,o){return fetch(B+p,o).then(function(r){return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||('HTTP '+r.status));er.code=j.error;er.detail=j.detail;throw er}return j})})}
+var ADM='';
+function readTokFile(){return new Promise(function(res){try{var x=new XMLHttpRequest();x.open('GET','admin.token');x.onload=function(){res((x.responseText||'').trim())};x.onerror=function(){res('')};x.send()}catch(e){res('')}})}
+async function loadTok(){var r=await luna('status');var tk=(r&&r.adminToken)||'';if(!tk)tk=await readTokFile();if(tk)ADM=tk;return ADM}
+function withAdm(o){o=o||{};var hd={};if(o.headers)for(var k in o.headers)hd[k]=o.headers[k];if(ADM)hd['X-Yerel-Admin']=ADM;o.headers=hd;return o}
+function api(p,o,retry){return fetch(B+p,withAdm(o)).then(function(r){if(r.status===401&&!retry&&p.indexOf('/api/')===0)return loadTok().then(function(){return api(p,o,true)});return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||('HTTP '+r.status));er.code=j.error;er.detail=j.detail;throw er}return j})})}
 function post(p,b){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})}
 function E(e){var k='e_'+e.code;return e.code&&LANGS.en[k]?t(k)+(e.detail?': '+e.detail:''):e.message}
 function mb(n){return n>=1024?(n/1024).toFixed(1)+' GB':Math.round(n)+' MB'}
@@ -136,9 +140,9 @@ function setLang(l){L=l;ls('lang',l);applyLang();poll();go(tab)}
 /* ---------- açılış ve servis ---------- */
 async function reach(){try{await api('/api/server');return true}catch(e){return false}}
 async function reachOk(){
-  if(!await reach())return false;
-  try{var v=await api('/api/version');if(v.version===VER)return true}catch(e){}
-  $('bm').textContent=t('b_upd');await luna('stop');await sleep(1500);return false;
+  var v=null;try{v=await fetch(B+'/api/version').then(function(r){return r.json()})}catch(e){return false}
+  if(!v||v.version!==VER){$('bm').textContent=t('b_upd');await luna('stop');await sleep(1500);return false}
+  await loadTok();return reach();
 }
 function askPort(){
   $('boot').hidden=false;var bx=$('bx');bx.textContent='';$('bm').textContent=t('b_port_q');
@@ -154,7 +158,7 @@ async function boot(){
   if(await reachOk())return ready();
   $('bm').textContent=t('b_start');
   var r=await luna('start',{port:PORT});
-  for(var i=0;i<20;i++){if(await reach())return ready();await sleep(1000)}
+  for(var i=0;i<20;i++){await loadTok();if(await reach())return ready();await sleep(1000)}
   $('bm').textContent=t('b_fail')+(r&&r.errorText?' ('+r.errorText+')':'');
   var bx=$('bx');bx.textContent='';
   bx.appendChild(h('p',null,t('b_ssh')));bx.appendChild(h('code',null,sshCmd()));bx.appendChild(h('p',null,t('b_port_hint')));
@@ -220,8 +224,8 @@ async function ask(text,from){
   hist.push({role:'user',content:text});
   var el=add('bot','…'),out='',n=0,t0=Date.now();setBusy(true);ctl=new AbortController();
   try{
-    var r=await fetch(B+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
-      body:JSON.stringify({messages:[{role:'system',content:cfg.system||t('sys')}].concat(hist.slice(-6)),stream:true,max_tokens:cfg.maxTokens||256,temperature:0.6})});
+    var r=await fetch(B+'/v1/chat/completions',withAdm({method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+      body:JSON.stringify({messages:[{role:'system',content:cfg.system||t('sys')}].concat(hist.slice(-6)),stream:true,max_tokens:cfg.maxTokens||256,temperature:0.6})}));
     if(!r.ok)throw new Error('HTTP '+r.status);
     var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
     while(true){var q=await rd.read();if(q.done)break;buf+=dec.decode(q.value,{stream:true});
@@ -237,7 +241,7 @@ $('f').onsubmit=function(e){e.preventDefault();if(busy){if(ctl)ctl.abort();retur
 var chips=document.getElementsByClassName('chip');for(var ci=0;ci<chips.length;ci++)chips[ci].onclick=function(){ask(this.textContent,'tv')};
 $('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
 log.onkeydown=function(e){if(e.keyCode===40){log.scrollTop+=140;e.preventDefault()}else if(e.keyCode===38){log.scrollTop-=140;e.preventDefault()}};
-function listen(){var es=new EventSource(B+'/api/events');
+function listen(){var es=new EventSource(B+'/api/events?a='+encodeURIComponent(ADM));
   es.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.text){go('chat');ask(j.text,j.from)}}catch(_){}};
   es.onerror=function(){es.close();setTimeout(listen,3000)}}
 
@@ -285,7 +289,7 @@ function dlTick(){
     if(s.active){var p=s.total?Math.min(100,s.done/s.total*100):0;
       b.appendChild(h('div','name',t('dl_ing')+': '+s.file));
       var bar=h('div','bar',null,[h('i')]);bar.firstChild.style.width=p+'%';b.appendChild(bar);
-      b.appendChild(row([h('span','sub','%'+p.toFixed(0)+' · '+by(s.done)+' / '+by(s.total)+' · '+(s.speed/1048576).toFixed(1)+' MB/s')],[btn(t('dl_cancel'),'sm sec',function(){post('/api/dl/cancel')})]));
+      b.appendChild(row([h('span','sub',t('pct',{x:p.toFixed(0)})+' · '+by(s.done)+' / '+by(s.total)+' · '+(s.speed/1048576).toFixed(1)+' MB/s')],[btn(t('dl_cancel'),'sm sec',function(){post('/api/dl/cancel')})]));
       dlT=setTimeout(dlTick,1000)}
     else if(s.err){b.appendChild(h('div','verdict bad',E({code:s.err,detail:s.errDetail,message:s.err})));b.appendChild(btn(t('dl_close'),'sm sec',function(){dismissed=key;b.hidden=true}))}
     else{b.appendChild(h('div','verdict ok',t('dl_ok')+': '+s.file));
@@ -317,8 +321,8 @@ function fmtUp(s){s=Math.floor(s);var d=Math.floor(s/86400),hh=Math.floor(s%8640
 function diagTick(){
   api('/api/diag').then(function(d){
     var s=d.samples,l=s[s.length-1];if(!l)return;var dv=d.dev;
-    $('d-cpu').textContent='%'+l.cpu.toFixed(0);spark($('sp-cpu'),s.map(function(x){return x.cpu}),100);
-    var cs=$('cores');cs.textContent='';(l.cores||[]).forEach(function(v,i){var b=h('div','bar',null,[h('i')]);b.firstChild.style.width=v+'%';cs.appendChild(h('div','core',null,[h('span',null,'C'+i),b,h('b',null,'%'+v.toFixed(0))]))});
+    $('d-cpu').textContent=t('pct',{x:l.cpu.toFixed(0)});spark($('sp-cpu'),s.map(function(x){return x.cpu}),100);
+    var cs=$('cores');cs.textContent='';(l.cores||[]).forEach(function(v,i){var b=h('div','bar',null,[h('i')]);b.firstChild.style.width=v+'%';cs.appendChild(h('div','core',null,[h('span',null,'C'+i),b,h('b',null,t('pct',{x:v.toFixed(0)}))]))});
     $('d-mem').textContent=mb(l.mu)+' / '+mb(l.mt);spark($('sp-mem'),s.map(function(x){return x.mu}),l.mt);
     $('d-memsub').textContent=t('d_avail')+': '+mb(l.ma);
     $('d-swapbar').style.width=(l.st?l.su/l.st*100:0)+'%';$('d-swap').textContent=l.st?t('d_swap')+': '+mb(l.su)+' / '+mb(l.st):t('d_noswap');
@@ -361,7 +365,7 @@ async function renderApi(){
   s.endpoints.forEach(function(e){
     var d=btn(t('m_del'),'sm sec',function(){if(d.getAttribute('data-c')!=='1'){d.setAttribute('data-c','1');d.textContent=t('m_delq');d.className='btn sm dng';return}post('/api/api/ep/delete',{slug:e.slug}).then(renderApi)});
     var ed=btn(t('a_edit'),'sm sec',function(){fs.value=e.slug;fy.value=e.system;ft.value=e.template;fm=e.maxTokens;fs.focus()});
-    var ts=btn(t('a_test'),'sm',function(){out.textContent='…';fetch(B+'/e/'+e.slug,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:t('a_testin')})}).then(function(r){return r.json()}).then(function(j){out.textContent=j.output!=null?j.output:E({code:j.error,detail:j.detail,message:j.error})}).catch(function(er){out.textContent=er.message})});
+    var ts=btn(t('a_test'),'sm',function(){out.textContent='…';fetch(B+'/e/'+e.slug,withAdm({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:t('a_testin')})})).then(function(r){return r.json()}).then(function(j){out.textContent=j.output!=null?j.output:E({code:j.error,detail:j.detail,message:j.error})}).catch(function(er){out.textContent=er.message})});
     ec.appendChild(row([h('div',null,null,[h('div','name','POST '+s.base+'/e/'+e.slug),h('div','sub',(e.system||'—').slice(0,90))])],[ts,ed,d]))});
   ec.appendChild(out);
   ec.appendChild(h('div','sub',t('a_ep_form')));ec.appendChild(fs);ec.appendChild(fy);ec.appendChild(ft);
@@ -392,7 +396,7 @@ function renderSettings(){
   body.appendChild(h('h3',null,t('s_svc')));body.appendChild(c1);
   // motor
   var st=!srv?'—':(!srv.running?t('s_off'):(srv.ready?t('s_ready'):t('p_loading')));
-  var c2=h('div','card');c2.appendChild(row([h('div',null,null,[h('div','name',t('s_eng')+': '+st),h('div','sub',cfg.model||t('s_nomodel'))])],
+  var c2=h('div','card');c2.appendChild(row([h('div',null,null,[h('div','name',t('s_eng')+': '+st),h('div','sub',(cfg.model||t('s_nomodel'))+(srv&&srv.crashes?' · '+t('s_crashes',{n:srv.crashes}):''))])],
     srv?[btn(t('s_start'),'sm',startEngine),btn(t('s_stop'),'sm sec',function(){post('/api/server/stop').then(poll)}),btn(t('s_restart'),'sm sec',startEngine)]:[]));
   body.appendChild(h('h3',null,t('s_eng')));body.appendChild(c2);
   // parametreler

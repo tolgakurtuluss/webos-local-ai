@@ -30,7 +30,7 @@ var (
 )
 
 func newToken() {
-	b := make([]byte, 4)
+	b := make([]byte, 8)
 	rand.Read(b)
 	mu.Lock()
 	token = hex.EncodeToString(b)
@@ -140,11 +140,17 @@ func send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	txt := strings.TrimSpace(b.Text)
+	ip := clientIP(r)
+	if tooManyFails(ip) {
+		http.Error(w, "slow down", 429)
+		return
+	}
 	mu.Lock()
 	ok := b.T == token
 	n := len(subs)
 	mu.Unlock()
 	if !ok {
+		noteFail(ip)
 		time.Sleep(400 * time.Millisecond)
 		http.Error(w, "token", 403)
 		return
@@ -199,7 +205,13 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 	mux.Handle("/e/", apiGuard(http.HandlerFunc(epHandler)))
 	mux.Handle("/api/api", h(apiMgmt))
 	mux.Handle("/api/api/", h(apiMgmt))
-	mux.Handle("/api/version", h(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]string{"version": version}) }))
+	mux.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) {
+		if !local(r) {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		writeJSON(w, map[string]string{"version": version})
+	})
 	mux.Handle("/health", only(proxy))
 	mux.Handle("/api/info", h(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, info()) }))
 	mux.Handle("/api/rotate", h(func(w http.ResponseWriter, r *http.Request) { newToken(); writeJSON(w, info()) }))
@@ -379,6 +391,7 @@ func main() {
 	ui := flag.String("ui", "ui", "phone page directory")
 	flag.StringVar(&dataDir, "data", "/home/root/llm", "models and config directory")
 	flag.StringVar(&llamaBin, "llama", "llama-server", "llama-server binary")
+	tokenFile := flag.String("token-file", "", "file the admin token is written to (read by the app)")
 	flag.Parse()
 	_, p, _ := net.SplitHostPort(*listen)
 	port = p
@@ -387,6 +400,7 @@ func main() {
 	loadCfg()
 	loadAPI()
 	newToken()
+	initAdminToken(*tokenFile)
 	go sampler()
 	bu, _ := url.Parse("http://127.0.0.1:" + llmPort)
 	proxy := httputil.NewSingleHostReverseProxy(bu)
@@ -405,15 +419,17 @@ func main() {
 				http.Error(w, "forbidden", 403)
 				return
 			}
+			if !adminOK(r) {
+				jerr(w, 401, "admin")
+				return
+			}
 			h.ServeHTTP(w, r)
 		})
 	}
 	mux := http.NewServeMux()
 	routes(mux, only, proxy, *ui)
 	root := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		cors(w, r)
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(204)
 			return
