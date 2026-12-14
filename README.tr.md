@@ -5,7 +5,7 @@
 LG webOS televizyonunun **içinde** küçük bir dil modeli çalıştırır. TV'den, telefondan (QR kod) ya da ağdaki
 diğer uygulamalardan (OpenAI uyumlu API) sohbet edebilirsin. Her şey yerelde çalışır, bulut yok.
 
-TK tarafından geliştirildi. [English README](README.md)
+[English README](README.md)
 
 <img src="app/logo.svg" width="96" alt="logo">
 
@@ -83,7 +83,7 @@ TV'nin OpenAI uyumlu uç noktasına bağlanmış bir Android sohbet istemcisi ve
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.2_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.3_all.ipk","subscribe":true}'
    ```
 3. **YEREL** uygulamasını aç. İlk açılışta port seç (varsayılan 8884), sonra Modeller sekmesinden model indir.
 

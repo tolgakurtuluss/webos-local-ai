@@ -1,11 +1,15 @@
 # Changelog
 
+## 0.5.3
+- Release workflow now publishes the `.ipk`, source archives (`.zip` and `.tar.gz`), `SHA256SUMS.txt` and `BUILD_INFO.txt`, and prints the checksums in the job summary.
+- Removed the developer line from the READMEs and from Settings → About.
+
 ## 0.5.2
 - The app is now called **YEREL** in every language, the launcher title and the documentation.
 - README: screenshots with captions (`docs/screenshots`). The API key shown in one screenshot is hidden.
 
 ## 0.5.1
-- App id renamed to `com.tk.localai` (vendor "TK"); the developer is shown in Settings → About.
+- App id renamed to `com.tk.localai`.
 - New logo: four olive-green panes with black shadows and a white-to-cream pulse line (`app/logo.svg`, launcher icons regenerated).
 
 ## 0.5.0

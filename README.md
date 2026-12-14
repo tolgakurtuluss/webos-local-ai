@@ -5,7 +5,7 @@
 Run a small language model **on your LG webOS TV** and chat with it from the TV, from your phone (QR code),
 or from other apps on your network (OpenAI-compatible API). Everything runs locally, no cloud.
 
-Developed by TK. [Türkçe README](README.tr.md)
+[Türkçe README](README.tr.md)
 
 <img src="app/logo.svg" width="96" alt="logo">
 
@@ -83,7 +83,7 @@ An Android chat client pointed at the TV's OpenAI-compatible endpoint, and a con
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.2_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.3_all.ipk","subscribe":true}'
    ```
    (`ares-install` from the webOS CLI works too.)
 3. Open **YEREL**. On first run choose a port (default 8884), then pick a model on the Models tab.

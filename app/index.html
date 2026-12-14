@@ -101,7 +101,7 @@ pre:empty{display:none}
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script>
-var VER='0.5.2',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.5.3',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}
@@ -410,7 +410,7 @@ function renderSettings(){
   var c4=h('div','card'),pre=h('pre',null,'…');
   function lg(){api('/api/log').then(function(j){pre.textContent=j.lines.join('\n')||t('s_empty')}).catch(function(){pre.textContent='—'})}
   c4.appendChild(btn(t('s_refresh'),'sm sec',lg));c4.appendChild(pre);lg();body.appendChild(h('h3',null,t('s_log')));body.appendChild(c4);
-  var c5=h('div','card');c5.appendChild(row([h('span','sub',t('s_ver'))],[h('span',null,VER)]));c5.appendChild(row([h('span','sub',t('s_by'))],[h('span',null,'TK')]));
+  var c5=h('div','card');c5.appendChild(row([h('span','sub',t('s_ver'))],[h('span',null,VER)]));
   if(devInfo)c5.appendChild(row([h('span','sub',t('s_dev'))],[h('span',null,devInfo.cpu+' · '+devInfo.cores+' · '+mb(devInfo.memTotal))]));
   c5.appendChild(row([h('span','sub',t('s_manual'))],[h('span','sub',sshCmd().slice(-46))]));
   body.appendChild(h('h3',null,t('s_about')));body.appendChild(c5);

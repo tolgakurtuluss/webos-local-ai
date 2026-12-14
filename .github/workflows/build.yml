@@ -7,7 +7,7 @@ on:
       release_tag:
         description: 'Release tag (for example, v0.5.3)'
         required: false
-        default: 'v0.5.2'
+        default: 'v0.5.3'
 permissions:
   contents: write
 jobs:
@@ -48,8 +48,42 @@ jobs:
         run: |
           scripts/build-relay.sh
           scripts/package.sh
+      - name: Release files (source, checksums, build info)
+        id: rel
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app/appinfo.json').version")
+          LLAMA_REF=$(grep -oE 'LLAMA_REF:-[0-9a-f]+' scripts/build-llama.sh | cut -d- -f2)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          git archive --format=zip    --prefix="yerel-${VER}/" -o "dist/yerel-${VER}-source.zip"    HEAD
+          git archive --format=tar.gz --prefix="yerel-${VER}/" -o "dist/yerel-${VER}-source.tar.gz" HEAD
+          {
+            echo "version:          ${VER}"
+            echo "source commit:    ${GITHUB_SHA}"
+            echo "llama.cpp commit: ${LLAMA_REF}"
+            echo "workflow run:     ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "built (UTC):      $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "go:               $(go version | cut -d' ' -f3)"
+          } > dist/BUILD_INFO.txt
+          (cd dist && sha256sum ./*.ipk ./*.zip ./*.tar.gz BUILD_INFO.txt | sed 's#\./##' > SHA256SUMS.txt)
+          {
+            echo "### SHA-256"
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "Verify after downloading: \`sha256sum -c SHA256SUMS.txt --ignore-missing\`"
+          } | tee dist/RELEASE_BODY.md >> "$GITHUB_STEP_SUMMARY"
+          ls -la dist
       - uses: actions/upload-artifact@v4
-        with: { name: ipk, path: dist/*.ipk }
+        with:
+          name: yerel-${{ steps.rel.outputs.ver }}
+          path: |
+            dist/*.ipk
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+            dist/BUILD_INFO.txt
       - name: Release
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -57,4 +91,11 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           generate_release_notes: true
-          files: dist/*.ipk
+          body_path: dist/RELEASE_BODY.md
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.ipk
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+            dist/BUILD_INFO.txt
