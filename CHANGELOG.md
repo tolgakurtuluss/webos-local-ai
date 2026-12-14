@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+- Fix: the app could stay on "Starting service" forever when the Luna service ran restricted (jailed) and could not see the app folder. The service now detects this and the app shows the one-time `elevate-service` command (Homebrew Channel) right away.
+- Luna calls time out after 4–8 seconds instead of 25, so a failure is shown quickly.
+- README: the permission step is part of the installation and must be repeated after updates.
+
 ## 0.6.0
 - Model storage: models can live on a USB drive (Models → Model storage). Only the TV's internal storage and mounted USB drives can be picked; if the drive is unplugged the app says so instead of failing silently.
 - Resumable downloads: a cut download keeps its `.part` file and continues with an HTTP Range request (the existing part is re-hashed so the SHA-256 check still covers the whole file). Cancelling still removes it.

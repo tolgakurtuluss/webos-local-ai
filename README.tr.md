@@ -64,7 +64,7 @@ Daha fazla bilgi: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Gereksinimler
 
-- Geliştirme `.ipk` dosyası kurabilen (Developer Mode ya da Homebrew Channel) **root'lu** bir LG webOS TV
+- [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) kurulu, **root'lu** bir LG webOS TV
 - İlk kurulum için TV'ye SSH erişimi
 - En küçük model için yaklaşık 250 MB boş RAM
 
@@ -79,9 +79,13 @@ Daha fazla bilgi: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
      '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_<sürüm>_all.ipk","subscribe":true}'
    ```
    [webOS CLI](https://www.npmjs.com/package/@webos-tools/cli) içindeki `ares-install` de çalışır.
-3. **YEREL**'i aç, bir port seç (varsayılan 8884), sonra **Modeller** sekmesinden bir model indir.
+3. Arka plan servisine bir kez root yetkisi ver ([Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) gerekir):
+   ```bash
+   /media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service com.tk.localai.service
+   ```
+4. **YEREL**'i aç, bir port seç (varsayılan 8884), sonra **Modeller** sekmesinden bir model indir.
 
-Güncelleme modelleri, ayarları ve API anahtarlarını korur (`/home/root/llm`). Uygulama servisini başlatamazsa bir kez çalıştırılacak SSH komutunu gösterir.
+Güncelleme modelleri, ayarları ve API anahtarlarını korur (`/home/root/llm`). Her güncellemeden sonra 3. adımı tekrarla, çünkü yeniden kurulum servis yetkisini sıfırlar. Yetki eksikse uygulama başlamak yerine bu komutu gösterir.
 
 ### Başka cihazlardan kullanma
 

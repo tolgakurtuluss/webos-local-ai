@@ -64,7 +64,7 @@ More background: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Requirements
 
-- A **rooted** LG webOS TV with Developer Mode (or Homebrew Channel) to install a development `.ipk`
+- A **rooted** LG webOS TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)
 - SSH access to the TV for the first install
 - About 250 MB of free RAM for the smallest model
 
@@ -79,9 +79,13 @@ More background: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
      '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_<version>_all.ipk","subscribe":true}'
    ```
    `ares-install` from the [webOS CLI](https://www.npmjs.com/package/@webos-tools/cli) works too.
-3. Open **YEREL**, choose a port (default 8884), then download a model on the **Models** tab.
+3. Give the background service root permission once (needs the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)):
+   ```bash
+   /media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service com.tk.localai.service
+   ```
+4. Open **YEREL**, choose a port (default 8884), then download a model on the **Models** tab.
 
-Upgrading keeps your models, settings and API keys (`/home/root/llm`). If the app cannot start its service, it shows a one-time SSH command.
+Upgrading keeps your models, settings and API keys (`/home/root/llm`). Run step 3 again after each update: reinstalling resets the service permission. If the permission is missing, the app shows the command instead of starting.
 
 ### Using it from other devices
 

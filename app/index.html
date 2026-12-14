@@ -102,7 +102,7 @@ pre:empty{display:none}
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script>
-var VER='0.6.0',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.6.1',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}
@@ -114,14 +114,14 @@ function btn(txt,cls,fn){var b=h('button','btn '+(cls||''),txt);b.type='button';
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var ADM='';
 function readTokFile(){return new Promise(function(res){try{var x=new XMLHttpRequest();x.open('GET','admin.token');x.onload=function(){res((x.responseText||'').trim())};x.onerror=function(){res('')};x.send()}catch(e){res('')}})}
-async function loadTok(){var r=await luna('status');var tk=(r&&r.adminToken)||'';if(!tk)tk=await readTokFile();if(tk)ADM=tk;return ADM}
+async function loadTok(){var r=await luna('status',{},4000);var tk=(r&&r.adminToken)||'';if(!tk)tk=await readTokFile();if(tk)ADM=tk;return ADM}
 function withAdm(o){o=o||{};var hd={};if(o.headers)for(var k in o.headers)hd[k]=o.headers[k];if(ADM)hd['X-Yerel-Admin']=ADM;o.headers=hd;return o}
 function api(p,o,retry){return fetch(B+p,withAdm(o)).then(function(r){if(r.status===401&&!retry&&p.indexOf('/api/')===0)return loadTok().then(function(){return api(p,o,true)});return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||('HTTP '+r.status));er.code=j.error;er.detail=j.detail;throw er}return j})})}
 function post(p,b){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})}
 function E(e){var k='e_'+e.code;return e.code&&LANGS.en[k]?t(k)+(e.detail?': '+e.detail:''):e.message}
 function mb(n){return n>=1024?(n/1024).toFixed(1)+' GB':Math.round(n)+' MB'}
 function by(n){return mb(n/1048576)}
-function luna(m,p){return new Promise(function(res){var tm=setTimeout(function(){res({returnValue:false,errorText:'timeout'})},25000);
+function luna(m,p,ms){return new Promise(function(res){var tm=setTimeout(function(){res({returnValue:false,errorCode:'timeout',errorText:'timeout'})},ms||8000);
   try{var b=new PalmServiceBridge();b.onservicecallback=function(s){clearTimeout(tm);try{res(JSON.parse(s))}catch(e){res({returnValue:false,errorText:String(s)})}};
     b.call('luna://com.tk.localai.service/'+m,JSON.stringify(p||{}))}catch(e){clearTimeout(tm);res({returnValue:false,errorText:'PalmServiceBridge?'})}})}
 function chip(x,c){return h('span','chip2 '+(c||''),x)}
@@ -158,12 +158,21 @@ async function boot(){
   $('bm').textContent=t('b_check');
   if(await reachOk())return ready();
   $('bm').textContent=t('b_start');
-  var r=await luna('start',{port:PORT});
-  for(var i=0;i<20;i++){await loadTok();if(await reach())return ready();await sleep(1000)}
+  var r=await luna('start',{port:PORT},25000);
+  if(r&&r.errorCode==='not_elevated')return showElevate(r.elevateCmd);
+  var ok=r&&r.returnValue;
+  for(var i=0;i<(ok?20:4);i++){await loadTok();if(await reach())return ready();await sleep(1000)}
   $('bm').textContent=t('b_fail')+(r&&r.errorText?' ('+r.errorText+')':'');
   var bx=$('bx');bx.textContent='';
   bx.appendChild(h('p',null,t('b_ssh')));bx.appendChild(h('code',null,sshCmd()));bx.appendChild(h('p',null,t('b_port_hint')));
   var rb=btn(t('b_retry'),'',boot);bx.appendChild(rb);var cp=btn(t('b_chport'),'sec',askPort);cp.style.marginLeft='14px';bx.appendChild(cp);rb.focus();
+}
+function showElevate(cmd){
+  $('boot').hidden=false;$('bm').textContent=t('b_elev_t');
+  var bx=$('bx');bx.textContent='';
+  bx.appendChild(h('p',null,t('b_elev_h')));bx.appendChild(h('code',null,cmd||'elevate-service com.tk.localai.service'));
+  bx.appendChild(h('p',null,t('b_elev_after')));
+  var rb=btn(t('b_retry'),'',boot);bx.appendChild(rb);rb.focus();
 }
 var started=false;
 async function ready(){
