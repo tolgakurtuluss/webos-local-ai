@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
 	"net/url"
@@ -25,6 +26,7 @@ import (
 var caPEM []byte
 
 var (
+	hfBase = "https://huggingface.co"
 	reRepo = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	reFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$`)
 	apiHC  = newHC(20 * time.Second)
@@ -47,9 +49,11 @@ type LocalModel struct {
 	Active bool   `json:"active"`
 }
 
-func listModels() []LocalModel {
+func listModels() []LocalModel { return listModelsIn(modelDir()) }
+
+func listModelsIn(dir string) []LocalModel {
 	var out []LocalModel
-	es, _ := os.ReadDir(dataDir)
+	es, _ := os.ReadDir(dir)
 	for _, e := range es {
 		if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".gguf") {
 			if fi, err := e.Info(); err == nil {
@@ -84,7 +88,7 @@ func repoFiles(repo string) ([]RFile, error) {
 	c, ok := rc[repo]
 	rcMu.Unlock()
 	if !ok || time.Since(c.t) > 10*time.Minute {
-		resp, err := apiHC.Get("https://huggingface.co/api/models/" + repo + "/tree/main")
+		resp, err := apiHC.Get(hfBase + "/api/models/" + repo + "/tree/main")
 		if err != nil {
 			return nil, err
 		}
@@ -129,7 +133,7 @@ func repoFiles(repo string) ([]RFile, error) {
 	out := make([]RFile, len(c.f))
 	for i, f := range c.f {
 		f.Fit = fit(f.Size)
-		_, err := os.Stat(filepath.Join(dataDir, f.Name))
+		_, err := os.Stat(filepath.Join(modelDir(), f.Name))
 		f.Installed = err == nil
 		out[i] = f
 	}
@@ -186,7 +190,7 @@ func buildCatalog() []CatItem {
 }
 
 func searchHF(q string) (interface{}, error) {
-	u := "https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=15&search=" + url.QueryEscape(q)
+	u := hfBase + "/api/models?filter=gguf&sort=downloads&direction=-1&limit=15&search=" + url.QueryEscape(q)
 	resp, err := apiHC.Get(u)
 	if err != nil {
 		return nil, err
@@ -211,15 +215,17 @@ func searchHF(q string) (interface{}, error) {
 }
 
 type DL struct {
-	Active   bool    `json:"active"`
-	Finished bool    `json:"finished"`
-	Repo     string  `json:"repo"`
-	File     string  `json:"file"`
-	Done     int64   `json:"done"`
-	Total    int64   `json:"total"`
-	Speed    float64 `json:"speed"`
-	Err      string  `json:"err"`
-	ErrDet   string  `json:"errDetail"`
+	Active    bool    `json:"active"`
+	Finished  bool    `json:"finished"`
+	Repo      string  `json:"repo"`
+	File      string  `json:"file"`
+	Done      int64   `json:"done"`
+	Total     int64   `json:"total"`
+	Speed     float64 `json:"speed"`
+	Err       string  `json:"err"`
+	ErrDet    string  `json:"errDetail"`
+	Resumed   bool    `json:"resumed"`
+	Verifying bool    `json:"verifying"`
 }
 
 var (
@@ -238,11 +244,18 @@ func startDL(repo, file string, size int64, sha string) error {
 	if !reRepo.MatchString(repo) || !reFile.MatchString(file) {
 		return CodeErr{"bad_name", ""}
 	}
-	dst := filepath.Join(dataDir, file)
+	if modelDirMissing() {
+		return CodeErr{"storage_missing", ""}
+	}
+	dst := filepath.Join(modelDir(), file)
 	if _, err := os.Stat(dst); err == nil {
 		return CodeErr{"exists", ""}
 	}
-	if d := device(); size > 0 && float64(size)/1048576+50 > d.DiskFree {
+	var have int64
+	if fi, err := os.Stat(dst + ".part"); err == nil {
+		have = fi.Size()
+	}
+	if d := device(); size > 0 && float64(size-have)/1048576+50 > d.DiskFree {
 		return CodeErr{"disk", ""}
 	}
 	dlMu.Lock()
@@ -267,38 +280,71 @@ func runDL(ctx context.Context, repo, file, sha, dst string) {
 		}
 		dlMu.Unlock()
 	}
-	req, _ := http.NewRequestWithContext(ctx, "GET", "https://huggingface.co/"+repo+"/resolve/main/"+file, nil)
+	part := dst + ".part"
+	h := sha256.New()
+	// Önceki yarım indirme varsa önce mevcut kısmı özetle, sonra kaldığı yerden iste.
+	var have int64
+	if pf, err := os.Open(part); err == nil {
+		dlMu.Lock()
+		dl.Verifying = true
+		dlMu.Unlock()
+		n, err := io.Copy(h, pf)
+		pf.Close()
+		dlMu.Lock()
+		dl.Verifying = false
+		dlMu.Unlock()
+		if err == nil {
+			have = n
+		} else {
+			h.Reset()
+		}
+	}
+	req, _ := http.NewRequestWithContext(ctx, "GET", hfBase+"/"+repo+"/resolve/main/"+file, nil)
+	if have > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
+	}
 	resp, err := dlHC.Do(req)
 	if err != nil {
 		fail("dl_conn", err.Error())
 		return
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
+	var f *os.File
+	switch {
+	case have > 0 && resp.StatusCode == 206:
+		f, err = os.OpenFile(part, os.O_WRONLY|os.O_APPEND, 0644)
+	case resp.StatusCode == 416 && have > 0:
+		// sunucu "zaten tamam" diyor: mevcut parçayı doğrula
+		resp.Body.Close()
+		finishDL(h, sha, part, dst, fail)
+		return
+	case resp.StatusCode == 200:
+		have = 0
+		h.Reset()
+		f, err = os.Create(part)
+	default:
 		fail("dl_http", fmt.Sprint(resp.StatusCode))
 		return
 	}
-	if resp.ContentLength > 0 {
-		dlMu.Lock()
-		dl.Total = resp.ContentLength
-		dlMu.Unlock()
-	}
-	part := dst + ".part"
-	f, err := os.Create(part)
 	if err != nil {
 		fail("dl_write", err.Error())
 		return
 	}
-	h := sha256.New()
+	dlMu.Lock()
+	dl.Resumed = have > 0
+	if resp.ContentLength > 0 {
+		dl.Total = have + resp.ContentLength
+	}
+	dl.Done = have
+	dlMu.Unlock()
 	buf := make([]byte, 128<<10)
-	var done, lastDone int64
+	done, lastDone := have, have
 	last := time.Now()
 	for {
-		n, err := resp.Body.Read(buf)
+		n, rerr := resp.Body.Read(buf)
 		if n > 0 {
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				f.Close()
-				os.Remove(part)
 				fail("dl_write", werr.Error())
 				return
 			}
@@ -312,21 +358,25 @@ func runDL(ctx context.Context, repo, file, sha, dst string) {
 			}
 			dlMu.Unlock()
 		}
-		if err == io.EOF {
+		if rerr == io.EOF {
 			break
 		}
-		if err != nil {
+		if rerr != nil {
 			f.Close()
-			os.Remove(part)
 			if ctx.Err() != nil {
+				os.Remove(part) // kullanıcı iptal etti: yarım dosyayı tutma
 				fail("dl_cancel")
 			} else {
-				fail("dl_cut", err.Error())
+				fail("dl_cut", rerr.Error()) // bağlantı koptu: .part kalır, tekrar indirince devam eder
 			}
 			return
 		}
 	}
 	f.Close()
+	finishDL(h, sha, part, dst, fail)
+}
+
+func finishDL(h hash.Hash, sha, part, dst string, fail func(string, ...string)) {
 	if sha != "" && hex.EncodeToString(h.Sum(nil)) != sha {
 		os.Remove(part)
 		fail("dl_sha")

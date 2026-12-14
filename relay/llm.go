@@ -21,6 +21,7 @@ type Config struct {
 	MaxTokens int    `json:"maxTokens"`
 	Autostart bool   `json:"autostart"`
 	System    string `json:"system"`
+	ModelDir  string `json:"modelDir"`
 }
 
 var (
@@ -44,8 +45,9 @@ func loadCfg() {
 	if b, err := os.ReadFile(cfgPath()); err == nil {
 		json.Unmarshal(b, &cfg)
 	}
+	setModelDirVar(cfg.ModelDir)
 	if cfg.Model == "" {
-		if ms := listModels(); len(ms) > 0 {
+		if ms := listModelsIn(modelDirFor(cfg)); len(ms) > 0 {
 			cfg.Model = ms[0].Name
 		}
 	}
@@ -86,6 +88,7 @@ func setCfg(c Config) {
 	cfgMu.Lock()
 	clampCfg(&c)
 	cfg = c
+	setModelDirVar(c.ModelDir)
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	os.WriteFile(cfgPath(), b, 0644)
 	cfgMu.Unlock()
@@ -117,7 +120,10 @@ func llmStart() error {
 	if c.Model == "" {
 		return CodeErr{"no_model", ""}
 	}
-	mp := filepath.Join(dataDir, c.Model)
+	if modelDirMissing() {
+		return CodeErr{"storage_missing", ""}
+	}
+	mp := filepath.Join(modelDir(), c.Model)
 	if _, err := os.Stat(mp); err != nil {
 		return CodeErr{"no_file", ""}
 	}

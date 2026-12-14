@@ -1,0 +1,42 @@
+// Arayüz duman testi: gerçek relay + sahte motor + jsdom. Kullanım: node tests/ui-smoke.js <port> <admin.token> <lang>
+const { JSDOM } = require('jsdom');
+const fs = require('fs');
+const path = require('path');
+const [port, tokFile, lang] = process.argv.slice(2);
+const app = path.resolve(__dirname, '../app/index.html');
+const TOK = fs.readFileSync(tokFile, 'utf8').trim();
+const errs = [];
+const store = { port, lang: lang || 'en' };
+const dom = new JSDOM(fs.readFileSync(app, 'utf8'), {
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'file://' + app, resources: 'usable',
+  beforeParse(w) {
+    Object.defineProperty(w, 'localStorage', { value: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); } } });
+    w.fetch = (u, o) => fetch(u, o); w.TextDecoder = TextDecoder; w.AbortController = AbortController;
+    w.EventSource = function () { this.close = () => {}; };
+    w.alert = m => errs.push('alert: ' + m);
+    w.PalmServiceBridge = function () { this.call = u => setTimeout(() => this.onservicecallback(JSON.stringify({ returnValue: true, running: true, adminToken: u.endsWith('/status') ? TOK : '' })), 5); };
+    w.addEventListener('error', e => errs.push('error: ' + e.message));
+    w.Element.prototype.scrollIntoView = function () {};
+  }
+});
+const w = dom.window, d = w.document, sleep = ms => new Promise(r => setTimeout(r, ms));
+const txt = id => d.getElementById(id).textContent.replace(/\s+/g, ' ').trim();
+function check(name, ok, info) { console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? '  ' + info : '')); if (!ok) errs.push(name); }
+(async () => {
+  for (let i = 0; i < 40 && !d.getElementById('boot').hidden; i++) await sleep(250);
+  check('boot', d.getElementById('boot').hidden);
+  check('brand', d.querySelector('.brand h1').textContent === 'YEREL');
+  d.getElementById('in').value = 'selam';
+  d.getElementById('f').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  await sleep(1500);
+  check('chat streams', /Merhaba dünya/.test(txt('log')), txt('log').slice(0, 60));
+  check('chat saved', JSON.parse(store.chat || '{}').v.length === 2);
+  for (const tab of ['models', 'diag', 'api', 'set']) {
+    d.querySelector('#nav [data-tab=' + tab + ']').click();
+    await sleep(tab === 'diag' ? 2200 : 1200);
+    check('tab ' + tab, d.getElementById('t-' + tab).textContent.length > 100 && d.getElementById('qrcard').hidden);
+  }
+  check('storage card', /MB|GB/.test(txt('storecard')), txt('storecard').slice(0, 60));
+  check('no errors', errs.length === 0, errs.join(' | '));
+  process.exit(errs.length ? 1 : 0);
+})();

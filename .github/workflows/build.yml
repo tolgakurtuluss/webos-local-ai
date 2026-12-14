@@ -7,7 +7,7 @@ on:
       release_tag:
         description: 'Release tag (for example, v0.5.3)'
         required: false
-        default: 'v0.5.4'
+        default: 'v0.6.0'
 permissions:
   contents: write
 jobs:
@@ -46,6 +46,8 @@ jobs:
         with: { path: build, pattern: "llama-*", merge-multiple: true }
       - name: Go tests
         run: cd relay && go vet ./... && go test ./...
+      - name: UI smoke test
+        run: scripts/ui-smoke.sh
       - name: Build relay and package
         run: |
           scripts/build-relay.sh

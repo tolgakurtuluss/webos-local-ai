@@ -63,6 +63,9 @@ An Android chat client pointed at the TV's OpenAI-compatible endpoint, and a con
 - **API tab**: OpenAI-compatible `/v1` for other devices, API keys, and custom endpoints (`POST /e/<name>`).
   See [docs/API.md](docs/API.md).
 - **Look**: design tokens from the shadcn preset `b6tOz2I0x` (olive, Geist, Hugeicons), bundled offline.
+- **USB storage**: keep models on a USB drive when the TV's internal storage is too small.
+- **Resumable downloads** and **chat history** that survives restarts.
+- **Start at TV boot** (optional, needs the Homebrew Channel).
 - **Settings**: language (Türkçe, English, Deutsch, Français, Español), port, context length, threads,
   max reply length, system prompt, engine log.
 - **No SSH after install**: a small Luna JS service starts and stops the background server from the app.
@@ -79,7 +82,7 @@ An Android chat client pointed at the TV's OpenAI-compatible endpoint, and a con
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.4_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.6.0_all.ipk","subscribe":true}'
    ```
    (`ares-install` from the webOS CLI works too.)
 3. Open **YEREL**. On first run choose a port (default 8884), then pick a model on the Models tab.

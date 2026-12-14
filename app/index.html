@@ -78,6 +78,7 @@ pre:empty{display:none}
   <div class="card" id="welcome" hidden><div class="verdict" data-i="m_wel_t"></div><div class="sub" data-i="m_wel"></div></div>
   <div class="card" id="dlbar" hidden></div>
   <div class="card" id="devcard"></div>
+  <h3 data-i="st_t"></h3><div class="card" id="storecard"></div>
   <h3 data-i="m_rec"></h3><div id="cat" class="card"></div>
   <h3 data-i="m_local"></h3><div id="local" class="card"></div>
   <h3 data-i="m_search_t"></h3>
@@ -101,7 +102,7 @@ pre:empty{display:none}
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script>
-var VER='0.5.4',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.6.0',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}
@@ -168,7 +169,7 @@ var started=false;
 async function ready(){
   $('boot').hidden=true;
   cfg=await api('/api/config');
-  if(!started){started=true;setInterval(poll,4000);listen()}
+  if(!started){started=true;setInterval(poll,4000);listen();restoreChat()}
   await poll();
   if(!modelsN){go('models');$('welcome').hidden=false}else go(tab);
   $('in').focus();
@@ -213,13 +214,17 @@ function go(x){
 (function(){var bs=$('nav').children;for(var i=0;i<bs.length;i++)bs[i].onclick=function(){go(this.getAttribute('data-tab'))}})();
 
 /* ---------- sohbet ---------- */
-var log=$('log'),inp=$('in'),goB=$('go');
+var log=$('log'),inp=$('in'),goB=$('go'),chatLog=[];
+function saveChat(){ls('chat',JSON.stringify({h:hist.slice(-20),v:chatLog.slice(-40)}))}
+function restoreChat(){var raw=ls('chat');if(!raw)return;try{var o=JSON.parse(raw)}catch(e){return}
+  if(!o||!o.v||!o.v.length)return;var e=$('empty');if(e)e.remove();hist=o.h||[];chatLog=o.v;
+  chatLog.forEach(function(m){add(m.c,m.t,m.g||'')});log.appendChild(h('div','msg sub',t('c_restored')))}
 function add(c,x,tag){var d=h('div','msg '+c);if(c==='bot'){var av=h('span','av');av.innerHTML=icon('bot',24);d.appendChild(av)}if(tag)d.appendChild(h('span','tag',tag));var b=h('span',null,x);d.appendChild(b);log.appendChild(d);log.scrollTop=log.scrollHeight;return b}
 function setBusy(v){busy=v;goB.textContent=v?t('c_stop'):t('c_send')}
 async function ask(text,from){
   if(busy){queue.push({t:text,f:from});return}
   var e=$('empty');if(e)e.remove();
-  add('user',text,from==='phone'?t('c_phone'):'');
+  var tg=from==='phone'?t('c_phone'):'';add('user',text,tg);chatLog.push({c:'user',t:text,g:tg});
   if(!srv||!srv.ready){var x=add('bot',t('c_notready'));x.parentNode.className+=' err';return}
   hist.push({role:'user',content:text});
   var el=add('bot','…'),out='',n=0,t0=Date.now();setBusy(true);ctl=new AbortController();
@@ -234,12 +239,13 @@ async function ask(text,from){
         try{var d=JSON.parse(l.slice(6)).choices[0].delta.content;
           if(d){out+=d;n++;el.textContent=out;log.scrollTop=log.scrollHeight;lastTps=(n/((Date.now()-t0)/1000)).toFixed(1)}}catch(_){}}}
   }catch(er){if(er.name!=='AbortError'){el.textContent=t('c_err')+': '+er.message;el.parentNode.className+=' err'}}
-  if(out)hist.push({role:'assistant',content:out});else if(el.textContent==='…')el.textContent=t('c_noresp');
+  if(out){hist.push({role:'assistant',content:out});chatLog.push({c:'bot',t:out})}else if(el.textContent==='…')el.textContent=t('c_noresp');
+  saveChat();
   setBusy(false);ctl=null;if(queue.length){var nx=queue.shift();ask(nx.t,nx.f)}
 }
 $('f').onsubmit=function(e){e.preventDefault();if(busy){if(ctl)ctl.abort();return}var v=inp.value.trim();if(!v)return;inp.value='';ask(v,'tv')};
 var chips=document.getElementsByClassName('chip');for(var ci=0;ci<chips.length;ci++)chips[ci].onclick=function(){ask(this.textContent,'tv')};
-$('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
+$('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];chatLog=[];saveChat();log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
 log.onkeydown=function(e){if(e.keyCode===40){log.scrollTop+=140;e.preventDefault()}else if(e.keyCode===38){log.scrollTop-=140;e.preventDefault()}};
 function listen(){var es=new EventSource(B+'/api/events?a='+encodeURIComponent(ADM));
   es.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.text){go('chat');ask(j.text,j.from)}}catch(_){}};
@@ -253,7 +259,20 @@ function renderDev(d){
     c.appendChild(row([dot(k.level),h('span','name',t('k_'+k.key)),h('span','sub','  · '+k.need)],[h('span',null,k.value)]))}
   c.appendChild(h('div','sub',t('m_max',{x:mb(d.maxModelMB)})));
 }
-function loadModels(){api('/api/sys').then(renderDev).catch(function(){});dlTick();loadCatalog();loadLocal()}
+function loadModels(){api('/api/sys').then(renderDev).catch(function(){});loadStorage();dlTick();loadCatalog();loadLocal()}
+function loadStorage(){
+  api('/api/storage').then(function(list){
+    var c=$('storecard');c.textContent='';
+    list.forEach(function(st){
+      var name=st.kind==='internal'?t('st_internal'):(st.kind==='usb'?t('st_usb',{n:st.label}):t('st_missing'));
+      var sub=st.kind==='missing'?t('st_missing_h'):t('st_free',{f:mb(st.free),t:mb(st.total)})+' · '+t('st_models',{n:st.models});
+      var r=[];
+      if(st.selected)r.push(chip(st.kind==='missing'?t('st_missing'):t('m_active'),st.kind==='missing'?'bad':'ok'));
+      else if(st.kind!=='missing')r.push(btn(t('m_use'),'sm',function(){post('/api/storage/use',{path:st.path}).then(function(){loadModels();poll()}).catch(function(e){alert(E(e))})}));
+      c.appendChild(row([h('div',null,null,[h('div','name',name),h('div','sub',sub)])],r))});
+    if(list.length===1)c.appendChild(h('div','sub',t('st_hint')));
+  }).catch(function(e){$('storecard').textContent=E(e)})
+}
 function loadCatalog(){
   var c=$('cat');if(!c.firstChild)c.appendChild(h('span','sub',t('loading')));
   api('/api/catalog').then(function(items){
@@ -287,11 +306,11 @@ function dlTick(){
     if(!s.file||(!s.active&&key===dismissed)){b.hidden=true;return}
     b.hidden=false;b.textContent='';
     if(s.active){var p=s.total?Math.min(100,s.done/s.total*100):0;
-      b.appendChild(h('div','name',t('dl_ing')+': '+s.file));
+      b.appendChild(h('div','name',(s.verifying?t('dl_verify'):t('dl_ing'))+': '+s.file+(s.resumed?' · '+t('dl_resumed'):'')));
       var bar=h('div','bar',null,[h('i')]);bar.firstChild.style.width=p+'%';b.appendChild(bar);
       b.appendChild(row([h('span','sub',t('pct',{x:p.toFixed(0)})+' · '+by(s.done)+' / '+by(s.total)+' · '+(s.speed/1048576).toFixed(1)+' MB/s')],[btn(t('dl_cancel'),'sm sec',function(){post('/api/dl/cancel')})]));
       dlT=setTimeout(dlTick,1000)}
-    else if(s.err){b.appendChild(h('div','verdict bad',E({code:s.err,detail:s.errDetail,message:s.err})));b.appendChild(btn(t('dl_close'),'sm sec',function(){dismissed=key;b.hidden=true}))}
+    else if(s.err){b.appendChild(h('div','verdict bad',E({code:s.err,detail:s.errDetail,message:s.err})));if(s.err==='dl_cut'||s.err==='dl_conn'){b.appendChild(h('div','sub',t('dl_resume_h')));var rs=btn(t('dl_resume'),'sm',function(){rs.disabled=true;post('/api/dl/start',{repo:s.repo,file:s.file}).then(function(){dismissed='';dlTick()}).catch(function(e){rs.disabled=false;alert(E(e))})});rs.style.marginLeft='0';b.appendChild(rs)}b.appendChild(btn(t('dl_close'),'sm sec',function(){dismissed=key;b.hidden=true}))}
     else{b.appendChild(h('div','verdict ok',t('dl_ok')+': '+s.file));
       b.appendChild(btn(t('dl_usenow'),'sm',function(){post('/api/models/use',{file:s.file}).then(function(){dismissed=key;go('chat');setTimeout(poll,500)})}));
       b.appendChild(btn(t('dl_close'),'sm sec',function(){dismissed=key;b.hidden=true}));refreshLists()}
@@ -393,6 +412,9 @@ function renderSettings(){
   c1.appendChild(h('div','sub',t('s_port')+' — '+t('s_port_h')));c1.appendChild(pi);
   var ap=btn(t('s_port_apply'),'sm',function(){var n=parseInt(pi.value,10);if(!(n>=1024&&n<=65535)){alert(t('b_port_bad'));return}if(n===PORT)return;
     post('/api/relay/stop').catch(function(){});setTimeout(function(){PORT=n;ls('port',n);B='http://127.0.0.1:'+n;boot()},1500)});ap.style.margin='0 0 0 14px';c1.appendChild(ap);
+  var bootBox=h('div');bootBox.style.marginTop='18px';c1.appendChild(bootBox);
+  api('/api/boot').then(function(bs){bootBox.appendChild(h('div','sub',t('s_boot')+' — '+(bs.available?t('s_boot_h'):t('s_boot_na'))));
+    if(bs.available)bootBox.appendChild(seg([true,false],bs.enabled,function(v){post('/api/boot',{enabled:v}).catch(function(e){alert(E(e))})},function(v){return v?t('s_on'):t('s_offv')}))}).catch(function(){});
   body.appendChild(h('h3',null,t('s_svc')));body.appendChild(c1);
   // motor
   var st=!srv?'—':(!srv.running?t('s_off'):(srv.ready?t('s_ready'):t('p_loading')));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+- Model storage: models can live on a USB drive (Models → Model storage). Only the TV's internal storage and mounted USB drives can be picked; if the drive is unplugged the app says so instead of failing silently.
+- Resumable downloads: a cut download keeps its `.part` file and continues with an HTTP Range request (the existing part is re-hashed so the SHA-256 check still covers the whole file). Cancelling still removes it.
+- Chat history is kept across app restarts (last 40 messages, on the TV only); "New chat" clears it.
+- Optional start at TV boot (Settings → Background service) through the Homebrew Channel `init.d` folder; the script follows port changes.
+- Tests: Go tests for downloads/resume, storage selection and the boot script; `scripts/ui-smoke.sh` runs the real relay with a fake engine and checks the UI in two languages. Both run in CI before packaging.
+- GitHub issue templates for bug reports and "works on my TV" reports.
+
 ## 0.5.4
 - Security: management endpoints now need a per-start admin token that only the app can read (Luna service or `admin.token` in the app folder). Web pages opened in the TV browser can no longer read API keys or change settings. CORS for management endpoints is limited to the app itself.
 - Security: requests to `/v1` and `/e/*` that come from a web page on the TV need an API key; tools without a browser origin (curl on the TV) work as before.

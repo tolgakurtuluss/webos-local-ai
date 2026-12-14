@@ -1,0 +1,39 @@
+name: Bug report / Hata bildirimi
+description: Something does not work on your TV / TV'nde bir şey çalışmıyor
+labels: [bug]
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: TV model / TV modeli
+      placeholder: e.g. LG 50UN73006LA
+    validations: { required: true }
+  - type: input
+    id: webos
+    attributes:
+      label: webOS and firmware version / webOS ve yazılım sürümü
+      placeholder: e.g. webOS 5.x, 04.40.75
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: YEREL version / YEREL sürümü
+      description: Settings → About / Ayarlar → Hakkında
+    validations: { required: true }
+  - type: input
+    id: model
+    attributes:
+      label: Model file / Model dosyası
+      placeholder: e.g. SmolLM2-135M-Instruct-Q4_K_M.gguf
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Ne oldu?
+      description: Steps, what you expected and what you saw / Adımlar, beklenen ve görülen
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Günlükler
+      description: Settings → Engine log, and /home/root/llm/relay.log if you can reach it over SSH. Remove API keys.
+      render: text

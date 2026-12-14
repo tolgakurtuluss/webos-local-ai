@@ -228,9 +228,11 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 	mux.Handle("/api/config", h(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			c := getCfg()
+			keep := c.ModelDir
 			if !readBody(w, r, &c) {
 				return
 			}
+			c.ModelDir = keep
 			setCfg(c)
 			if r.URL.Query().Get("restart") == "1" {
 				if err := llmStart(); err != nil {
@@ -258,6 +260,35 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 		go func() { time.Sleep(300 * time.Millisecond); llmStop(); os.Exit(0) }()
 	}))
 
+	mux.Handle("/api/storage", h(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, storages()) }))
+	mux.Handle("/api/storage/use", h(func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			Path string `json:"path"`
+		}
+		if !readBody(w, r, &b) {
+			return
+		}
+		if err := useStorage(b.Path); err != nil {
+			ej(w, 400, err)
+			return
+		}
+		writeJSON(w, storages())
+	}))
+	mux.Handle("/api/boot", h(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			var b struct {
+				Enabled bool `json:"enabled"`
+			}
+			if !readBody(w, r, &b) {
+				return
+			}
+			if err := setBoot(b.Enabled); err != nil {
+				ej(w, 400, err)
+				return
+			}
+		}
+		writeJSON(w, map[string]bool{"available": bootAvailable(), "enabled": bootEnabled()})
+	}))
 	mux.Handle("/api/models", h(func(w http.ResponseWriter, r *http.Request) {
 		ms := listModels()
 		for i := range ms {
@@ -348,7 +379,7 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 			jerr(w, 400, "bad_name")
 			return
 		}
-		if _, err := os.Stat(filepath.Join(dataDir, b.File)); err != nil {
+		if _, err := os.Stat(filepath.Join(modelDir(), b.File)); err != nil {
 			jerr(w, 404, "not_found")
 			return
 		}
@@ -378,7 +409,7 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 			c.Model = ""
 			setCfg(c)
 		}
-		if err := os.Remove(filepath.Join(dataDir, b.File)); err != nil {
+		if err := os.Remove(filepath.Join(modelDir(), b.File)); err != nil {
 			ej(w, 500, err)
 			return
 		}
@@ -389,7 +420,8 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 func main() {
 	listen := flag.String("listen", ":8884", "listen address")
 	ui := flag.String("ui", "ui", "phone page directory")
-	flag.StringVar(&dataDir, "data", "/home/root/llm", "models and config directory")
+	flag.StringVar(&dataDir, "data", "/home/root/llm", "config, logs and default model directory")
+	flag.StringVar(&initDir, "initd", initDir, "boot script directory (Homebrew Channel)")
 	flag.StringVar(&llamaBin, "llama", "llama-server", "llama-server binary")
 	tokenFile := flag.String("token-file", "", "file the admin token is written to (read by the app)")
 	flag.Parse()
@@ -439,6 +471,9 @@ func main() {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
 	go func() { <-sig; llmStop(); os.Exit(0) }()
+	if bootEnabled() {
+		setBoot(true) // port değiştiyse betiği güncelle
+	}
 	if c := getCfg(); c.Autostart && c.Model != "" {
 		go func() { time.Sleep(500 * time.Millisecond); llmStart() }()
 	}

@@ -67,6 +67,9 @@ TV'nin OpenAI uyumlu uç noktasına bağlanmış bir Android sohbet istemcisi ve
 - **API sekmesi**: diğer cihazlar için OpenAI uyumlu `/v1`, API anahtarları ve özel uç noktalar (`POST /e/<ad>`).
   Ayrıntı: [docs/API.md](docs/API.md).
 - **Görünüm**: shadcn preset `b6tOz2I0x` tasarım değerleri (olive, Geist, Hugeicons), çevrimdışı paketli.
+- **USB depolama**: TV'nin iç belleği yetmezse modelleri USB bellekte tut.
+- **Kaldığı yerden indirme** ve yeniden açılışta korunan **sohbet geçmişi**.
+- **TV açılınca başlat** (isteğe bağlı, Homebrew Channel gerekir).
 - **Ayarlar**: dil (Türkçe, English, Deutsch, Français, Español), port, bağlam uzunluğu, iş parçacığı,
   yanıt uzunluğu, sistem komutu, motor günlüğü.
 - **Kurulumdan sonra SSH yok**: küçük bir Luna servisi arka plan sunucusunu uygulamadan başlatır/durdurur.
@@ -83,7 +86,7 @@ TV'nin OpenAI uyumlu uç noktasına bağlanmış bir Android sohbet istemcisi ve
    ```sh
    scp com.tk.localai_*_all.ipk root@TV_IP:/tmp/
    luna-send -i -f luna://com.webos.appInstallService/dev/install \
-     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.5.4_all.ipk","subscribe":true}'
+     '{"id":"com.tk.localai","ipkUrl":"/tmp/com.tk.localai_0.6.0_all.ipk","subscribe":true}'
    ```
 3. **YEREL** uygulamasını aç. İlk açılışta port seç (varsayılan 8884), sonra Modeller sekmesinden model indir.
 

@@ -240,7 +240,7 @@ func device() Device {
 	d.MemTotal, d.MemAvail = m["MemTotal"], m["MemAvailable"]
 	d.SwapTotal, d.SwapFree = m["SwapTotal"], m["SwapFree"]
 	var st syscall.Statfs_t
-	if syscall.Statfs(dataDir, &st) == nil {
+	if syscall.Statfs(modelDir(), &st) == nil {
 		d.DiskFree = float64(st.Bavail) * float64(st.Bsize) / 1048576
 	}
 	if b, err := os.ReadFile("/proc/uptime"); err == nil {

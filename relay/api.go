@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.5.4"
+const version = "0.6.0"
 
 // CodeErr: arayüzde çevrilebilen hata kodu.
 type CodeErr struct{ Code, Detail string }
