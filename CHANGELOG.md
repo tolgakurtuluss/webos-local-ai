@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (in progress)
+## 0.7.0
 - Phone chat: the phone page is now a full chat. Replies stream to the phone while the TV generates them (still one model on the TV, no extra RAM), and the page shows the last 40 messages when it opens. Changing the QR code disconnects phones that used the old code.
 - Button remote support: the arrow keys move focus between every button and field without a Magic Remote pointer, the chat box scrolls and then hands focus back, and the focus stays in place when a list is redrawn (Models, API, Settings, download bar).
 - TV commands: short messages like "volume down", "volume 20", "mute", "open YouTube", "switch to HDMI 2" or "screen off" (in all five languages) are done by the TV instead of the model. A fixed list of Luna calls runs in the relay with `luna-send`, so commands from the phone also work while YEREL is in the background; the TV then shows a short notification. Turning the screen off asks first, and any key on the remote turns it back on. Both can be turned off in Settings → TV commands (chat, and phone separately). App and input names are matched against the TV's own app list and inputs; an unknown name goes to the model as a normal message.
