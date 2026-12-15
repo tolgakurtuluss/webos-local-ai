@@ -1,44 +1,73 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TV’ye yaz</title>
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>YEREL</title>
 <style>
 @font-face{font-family:Geist;font-weight:400;src:url(/fonts/Geist-Regular.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:500;src:url(/fonts/Geist-Medium.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:600;src:url(/fonts/Geist-SemiBold.woff2) format("woff2")}
-:root{--bg:#fbfbf9;--pn:#ffffff;--ln:#e8e8e3;--tx:#0c0c09;--mu:#7c7c67;--ac:#1d1d16;--acf:#fbfbf9;--ok:#16a34a;--bd:#dc2626}
-@media(prefers-color-scheme:dark){:root{--bg:#0c0c09;--pn:#1d1d16;--ln:#2b2b22;--tx:#fbfbf9;--mu:#abab9c;--ac:#e8e8e3;--acf:#1d1d16;--ok:#4ade80;--bd:#f87171}}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font-family:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-body{padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
-h1{font-size:26px;font-weight:600;letter-spacing:-.025em;margin:8px 0 4px}#st{display:flex;align-items:center;color:var(--mu);font-size:15px;margin-bottom:18px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--bd);margin-right:8px}.dot.ok{background:var(--ok)}
-textarea{width:100%;min-height:130px;font:inherit;font-size:18px;padding:14px 16px;border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:var(--tx);resize:vertical}
+:root{--bg:#fbfbf9;--pn:#ffffff;--ln:#e8e8e3;--tx:#0c0c09;--mu:#7c7c67;--ac:#1d1d16;--acf:#fbfbf9;--ok:#16a34a;--bd:#dc2626;--me:#1d1d16;--mef:#fbfbf9}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0c09;--pn:#1d1d16;--ln:#2b2b22;--tx:#fbfbf9;--mu:#abab9c;--ac:#e8e8e3;--acf:#1d1d16;--ok:#4ade80;--bd:#f87171;--me:#e8e8e3;--mef:#1d1d16}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;max-width:640px;margin:0 auto;height:100vh;height:100dvh}
+header{padding:max(14px,env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid var(--ln)}
+h1{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 2px}#st{display:flex;align-items:center;color:var(--mu);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bd);margin-right:8px;flex:none}.dot.ok{background:var(--ok)}
+#list{flex:1;overflow-y:auto;padding:14px 14px 6px;-webkit-overflow-scrolling:touch}
+#empty{color:var(--mu);text-align:center;margin:30% 20px 0;font-size:15px;line-height:1.45}
+.m{max-width:85%;margin:0 0 10px;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.m.user{margin-left:auto;background:var(--me);color:var(--mef);border-bottom-right-radius:6px}
+.m.bot{background:var(--pn);border:1px solid var(--ln);border-bottom-left-radius:6px}
+.m.err{color:var(--bd)}.tag{display:block;font-size:12px;opacity:.7;margin-bottom:2px}
+.m.wait{color:var(--mu)}.m.wait:after{content:"";display:inline-block;width:1.2em;text-align:left;animation:d 1.2s steps(4) infinite}
+@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+form{display:flex;gap:8px;align-items:flex-end;padding:10px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--ln);background:var(--bg)}
+textarea{flex:1;min-height:46px;max-height:140px;font:inherit;font-size:17px;line-height:1.35;padding:11px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--pn);color:var(--tx);resize:none}
 textarea:focus{outline:2px solid var(--mu);outline-offset:1px}
-button{width:100%;margin-top:12px;font:inherit;font-size:17px;font-weight:500;padding:15px;border:0;border-radius:12px;background:var(--ac);color:var(--acf)}
-button:disabled{opacity:.5}.hint{color:var(--mu);font-size:14px;margin:10px 2px 0}
-#msg{min-height:22px;margin:12px 2px 0;font-size:15px}#msg.err{color:var(--bd)}
-ul{list-style:none;padding:0;margin:18px 0 0}li{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:16px;word-wrap:break-word}
+button{flex:none;font:inherit;font-size:16px;font-weight:500;height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--ac);color:var(--acf)}
+button:disabled{opacity:.5}.hint{color:var(--mu);font-size:13px;margin:0;padding:0 16px 4px}
+#msg{font-size:14px;padding:0 16px;min-height:0}#msg.err{color:var(--bd);padding-bottom:6px}
 </style></head><body>
-<h1 id="h"></h1><div id="st"><span class="dot" id="d"></span><span id="stt"></span></div>
-<textarea id="t" maxlength="500" enterkeyhint="send"></textarea>
-<button id="b" type="button"></button>
-<p class="hint" id="hint"></p><div id="msg"></div><ul id="h2"></ul>
+<header><h1>YEREL</h1><div id="st"><span class="dot" id="d"></span><span id="stt"></span></div></header>
+<div id="list"><div id="empty"></div></div>
+<div id="msg"></div><p class="hint" id="hint"></p>
+<form id="f"><textarea id="t" rows="1" maxlength="500" enterkeyhint="send"></textarea><button id="b" type="submit"></button></form>
 <script>
 var D={
-tr:{title:"TV’ye yaz",ph:"Mesajını yaz",send:"TV’ye gönder",hint:"Klavyedeki mikrofon simgesiyle sesli de yazabilirsin.",conn:"Bağlanıyor…",ok:"TV’ye bağlı",off:"TV uygulaması açık değil",bad:"Kod geçersiz, TV’deki QR’ı yeniden okut",net:"Ağa ulaşılamıyor",sent:"Gönderildi, yanıt TV’de görünür.",e403:"Kod geçersiz. TV’deki QR’ı yeniden okut.",e503:"TV’de YEREL açık değil.",efail:"Gönderilemedi."},
-en:{title:"Write to the TV",ph:"Type your message",send:"Send to TV",hint:"You can also dictate with the microphone on your keyboard.",conn:"Connecting…",ok:"Connected to the TV",off:"The TV app is not open",bad:"Invalid code, scan the QR on the TV again",net:"Network unreachable",sent:"Sent, the reply appears on the TV.",e403:"Invalid code. Scan the QR on the TV again.",e503:"YEREL is not open on the TV.",efail:"Could not send."},
-de:{title:"An den TV schreiben",ph:"Nachricht eingeben",send:"An TV senden",hint:"Du kannst auch per Mikrofon auf der Tastatur diktieren.",conn:"Verbinde…",ok:"Mit dem TV verbunden",off:"Die TV-App ist nicht geöffnet",bad:"Ungültiger Code, scanne den QR-Code am TV erneut",net:"Netzwerk nicht erreichbar",sent:"Gesendet, die Antwort erscheint auf dem TV.",e403:"Ungültiger Code. Scanne den QR-Code am TV erneut.",e503:"Die App YEREL ist auf dem TV nicht geöffnet.",efail:"Senden fehlgeschlagen."},
-fr:{title:"Écrire à la TV",ph:"Écrivez votre message",send:"Envoyer à la TV",hint:"Vous pouvez aussi dicter avec le micro du clavier.",conn:"Connexion…",ok:"Connecté à la TV",off:"L’application n’est pas ouverte sur la TV",bad:"Code invalide, scannez de nouveau le QR sur la TV",net:"Réseau injoignable",sent:"Envoyé, la réponse s’affiche sur la TV.",e403:"Code invalide. Scannez de nouveau le QR sur la TV.",e503:"L’application YEREL n’est pas ouverte sur la TV.",efail:"Envoi impossible."},
-es:{title:"Escribir a la TV",ph:"Escribe tu mensaje",send:"Enviar a la TV",hint:"También puedes dictar con el micrófono del teclado.",conn:"Conectando…",ok:"Conectado a la TV",off:"La app no está abierta en la TV",bad:"Código no válido, vuelve a escanear el QR en la TV",net:"Red no disponible",sent:"Enviado, la respuesta aparece en la TV.",e403:"Código no válido. Vuelve a escanear el QR en la TV.",e503:"La aplicación YEREL no está abierta en la TV.",efail:"No se pudo enviar."}};
+tr:{title:"TV’ye yaz",ph:"Mesajını yaz",send:"Gönder",hint:"Klavyedeki mikrofon simgesiyle sesli de yazabilirsin.",conn:"Bağlanıyor…",ok:"TV’ye bağlı",off:"TV uygulaması açık değil",bad:"Kod geçersiz, TV’deki QR’ı yeniden okut",net:"Ağa ulaşılamıyor",sent:"Gönderildi, yanıt TV’de görünür.",e403:"Kod geçersiz. TV’deki QR’ı yeniden okut.",e503:"TV’de YEREL açık değil.",empty:"Mesajların ve TV’nin yanıtları burada görünür.",tv:"TV’den",typing:"yazıyor",efail:"Gönderilemedi."},
+en:{title:"Write to the TV",ph:"Type your message",send:"Send",hint:"You can also dictate with the microphone on your keyboard.",conn:"Connecting…",ok:"Connected to the TV",off:"The TV app is not open",bad:"Invalid code, scan the QR on the TV again",net:"Network unreachable",sent:"Sent, the reply appears on the TV.",e403:"Invalid code. Scan the QR on the TV again.",e503:"YEREL is not open on the TV.",empty:"Your messages and the TV’s replies show up here.",tv:"from TV",typing:"typing",efail:"Could not send."},
+de:{title:"An den TV schreiben",ph:"Nachricht eingeben",send:"Senden",hint:"Du kannst auch per Mikrofon auf der Tastatur diktieren.",conn:"Verbinde…",ok:"Mit dem TV verbunden",off:"Die TV-App ist nicht geöffnet",bad:"Ungültiger Code, scanne den QR-Code am TV erneut",net:"Netzwerk nicht erreichbar",sent:"Gesendet, die Antwort erscheint auf dem TV.",e403:"Ungültiger Code. Scanne den QR-Code am TV erneut.",e503:"Die App YEREL ist auf dem TV nicht geöffnet.",empty:"Deine Nachrichten und die Antworten des TV erscheinen hier.",tv:"vom TV",typing:"schreibt",efail:"Senden fehlgeschlagen."},
+fr:{title:"Écrire à la TV",ph:"Écrivez votre message",send:"Envoyer",hint:"Vous pouvez aussi dicter avec le micro du clavier.",conn:"Connexion…",ok:"Connecté à la TV",off:"L’application n’est pas ouverte sur la TV",bad:"Code invalide, scannez de nouveau le QR sur la TV",net:"Réseau injoignable",sent:"Envoyé, la réponse s’affiche sur la TV.",e403:"Code invalide. Scannez de nouveau le QR sur la TV.",e503:"L’application YEREL n’est pas ouverte sur la TV.",empty:"Vos messages et les réponses de la TV s’affichent ici.",tv:"depuis la TV",typing:"écrit",efail:"Envoi impossible."},
+es:{title:"Escribir a la TV",ph:"Escribe tu mensaje",send:"Enviar",hint:"También puedes dictar con el micrófono del teclado.",conn:"Conectando…",ok:"Conectado a la TV",off:"La app no está abierta en la TV",bad:"Código no válido, vuelve a escanear el QR en la TV",net:"Red no disponible",sent:"Enviado, la respuesta aparece en la TV.",e403:"Código no válido. Vuelve a escanear el QR en la TV.",e503:"La aplicación YEREL no está abierta en la TV.",empty:"Tus mensajes y las respuestas de la TV aparecen aquí.",tv:"desde la TV",typing:"escribiendo",efail:"No se pudo enviar."}};
 var l=(navigator.language||'en').slice(0,2).toLowerCase(),S=D[l]||D.en;
-var T=new URLSearchParams(location.search).get('t')||'';
+var T=new URLSearchParams(location.search).get('t')||'',bad=false,es=null,M={},order=[];
 function $(i){return document.getElementById(i)}
-document.documentElement.lang=D[l]?l:'en';document.title=S.title;$('h').textContent=S.title;$('t').placeholder=S.ph;$('b').textContent=S.send;$('hint').textContent=S.hint;$('stt').textContent=S.conn;
-function status(){fetch('/api/ping?t='+encodeURIComponent(T)).then(function(r){return r.json()}).then(function(j){
-  var ok=j.ok&&j.tv;$('d').className='dot'+(ok?' ok':'');
-  $('stt').textContent=!j.ok?S.bad:(j.tv?S.ok:S.off)}).catch(function(){$('d').className='dot';$('stt').textContent=S.net})}
-function msg(x,e){$('msg').textContent=x;$('msg').className=e?'err':''}
-$('b').onclick=function(){var v=$('t').value.trim();if(!v)return;$('b').disabled=true;msg('');
+document.documentElement.lang=D[l]?l:'en';document.title='YEREL · '+S.title;$('t').placeholder=S.ph;$('b').textContent=S.send;$('hint').textContent=S.hint;$('stt').textContent=S.conn;$('empty').textContent=S.empty;
+function msg(x,e){$('msg').textContent=x||'';$('msg').className=e?'err':''}
+function setSt(ok,x){$('d').className='dot'+(ok?' ok':'');$('stt').textContent=x}
+function status(){if(bad)return;fetch('/api/ping?t='+encodeURIComponent(T)).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){bad=true;setSt(false,S.bad);if(es)es.close();return}setSt(j.tv,j.tv?S.ok:S.off)}).catch(function(){setSt(false,S.net)})}
+var L=$('list');
+function near(){return L.scrollHeight-L.scrollTop-L.clientHeight<80}
+function draw(m){var e=M[m.id],stick=near();
+  if(!e){e=document.createElement('div');M[m.id]=e;order.push(m.id);L.appendChild(e);var em=$('empty');if(em)em.style.display='none'}
+  e.className='m '+m.role+(m.err?' err':'')+(m.role==='bot'&&!m.text&&!m.done?' wait':'');e.textContent='';
+  if(m.role==='user'&&m.from==='tv'){var tg=document.createElement('span');tg.className='tag';tg.textContent=S.tv;e.appendChild(tg)}
+  e.appendChild(document.createTextNode(m.role==='bot'&&!m.text&&!m.done?S.typing:m.text));
+  if(stick)L.scrollTop=L.scrollHeight}
+function clear(){for(var k in M){M[k].remove()}M={};order=[];var em=$('empty');if(em)em.style.display=''}
+function connect(){if(bad||!window.EventSource)return;es=new EventSource('/api/phone/events?t='+encodeURIComponent(T));
+  es.onmessage=function(ev){var j;try{j=JSON.parse(ev.data)}catch(e){return}
+    if(j.type==='snap'){clear();(j.msgs||[]).forEach(draw);L.scrollTop=L.scrollHeight}
+    else if(j.type==='msg')draw(j.msg);
+    else if(j.type==='clear')clear();
+    else if(j.type==='bye'){bad=true;es.close();setSt(false,S.bad)}};
+  es.onerror=function(){if(es.readyState===2&&!bad)setTimeout(connect,3000)}}
+var ta=$('t');
+function grow(){ta.style.height='auto';ta.style.height=Math.min(140,ta.scrollHeight+2)+'px'}
+ta.addEventListener('input',grow);
+ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('f').requestSubmit?$('f').requestSubmit():$('b').click()}});
+$('f').onsubmit=function(e){e.preventDefault();var v=ta.value.trim();if(!v||bad)return;$('b').disabled=true;msg('');
   fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:T,text:v})}).then(function(r){
-    if(r.ok){var li=document.createElement('li');li.textContent=v;$('h2').insertBefore(li,$('h2').firstChild);$('t').value='';msg(S.sent)}
-    else if(r.status===403)msg(S.e403,1);else if(r.status===503)msg(S.e503,1);else msg(S.efail,1)
+    if(r.ok){ta.value='';grow()}
+    else if(r.status===403){msg(S.e403,1);bad=true;setSt(false,S.bad)}else if(r.status===503)msg(S.e503,1);else msg(S.efail,1)
   }).catch(function(){msg(S.net,1)}).then(function(){$('b').disabled=false;status()})};
-status();setInterval(status,5000);
+status();connect();setInterval(status,5000);
 </script></body></html>

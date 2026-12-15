@@ -101,8 +101,9 @@ pre:empty{display:none}
 <script src="lang.js"></script>
 <script src="icons.js"></script>
 <script src="qr.js"></script>
+<script src="nav.js"></script>
 <script>
-var VER='0.6.1',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
+var VER='0.7.0',APPDIR='/media/developer/apps/usr/palm/applications/com.tk.localai';
 var setSig='',cfg={},srv=null,modelsN=0,hist=[],busy=false,ctl=null,queue=[],curUrl='',tab='chat',lastTps='',diagT=null,dlT=null,dismissed='',pend={},devInfo=null,shown={};
 function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);window.localStorage.setItem(k,v)}catch(e){return null}}
 var L=ls('lang');if(!L||!LANGS[L]){var nl=(navigator.language||'en').slice(0,2).toLowerCase();L=LANGS[nl]?nl:'en'}
@@ -180,8 +181,7 @@ async function ready(){
   cfg=await api('/api/config');
   if(!started){started=true;setInterval(poll,4000);listen();restoreChat()}
   await poll();
-  if(!modelsN){go('models');$('welcome').hidden=false}else go(tab);
-  $('in').focus();
+  if(!modelsN){go('models');$('welcome').hidden=false;document.querySelector('#nav .on').focus()}else{go(tab);if(tab==='chat')$('in').focus();else document.querySelector('#nav .on').focus()}
 }
 
 /* ---------- durum ---------- */
@@ -225,18 +225,23 @@ function go(x){
 /* ---------- sohbet ---------- */
 var log=$('log'),inp=$('in'),goB=$('go'),chatLog=[];
 function saveChat(){ls('chat',JSON.stringify({h:hist.slice(-20),v:chatLog.slice(-40)}))}
-function restoreChat(){var raw=ls('chat');if(!raw)return;try{var o=JSON.parse(raw)}catch(e){return}
-  if(!o||!o.v||!o.v.length)return;var e=$('empty');if(e)e.remove();hist=o.h||[];chatLog=o.v;
-  chatLog.forEach(function(m){add(m.c,m.t,m.g||'')});log.appendChild(h('div','msg sub',t('c_restored')))}
+function cpush(o){return post('/api/chat/push',o).catch(function(){return null})}
+function syncPhone(){cpush({type:'sync',msgs:chatLog.map(function(m){return{role:m.c==='bot'?'bot':'user',text:m.t,from:m.g?'phone':'tv'}})})}
+function restoreChat(){var raw=ls('chat');if(!raw)return syncPhone();try{var o=JSON.parse(raw)}catch(e){return syncPhone()}
+  if(!o||!o.v||!o.v.length)return syncPhone();var e=$('empty');if(e)e.remove();hist=o.h||[];chatLog=o.v;
+  chatLog.forEach(function(m){add(m.c,m.t,m.g||'')});log.appendChild(h('div','msg sub',t('c_restored')));syncPhone()}
 function add(c,x,tag){var d=h('div','msg '+c);if(c==='bot'){var av=h('span','av');av.innerHTML=icon('bot',24);d.appendChild(av)}if(tag)d.appendChild(h('span','tag',tag));var b=h('span',null,x);d.appendChild(b);log.appendChild(d);log.scrollTop=log.scrollHeight;return b}
 function setBusy(v){busy=v;goB.textContent=v?t('c_stop'):t('c_send')}
 async function ask(text,from){
   if(busy){queue.push({t:text,f:from});return}
   var e=$('empty');if(e)e.remove();
   var tg=from==='phone'?t('c_phone'):'';add('user',text,tg);chatLog.push({c:'user',t:text,g:tg});
-  if(!srv||!srv.ready){var x=add('bot',t('c_notready'));x.parentNode.className+=' err';return}
+  if(from!=='phone')cpush({type:'user',text:text,from:'tv'});
+  if(!srv||!srv.ready){var x=add('bot',t('c_notready'));x.parentNode.className+=' err';cpush({type:'bot',text:t('c_notready'),done:true,err:true});return}
   hist.push({role:'user',content:text});
-  var el=add('bot','…'),out='',n=0,t0=Date.now();setBusy(true);ctl=new AbortController();
+  var el=add('bot','…'),out='',n=0,t0=Date.now(),bid=0,lastP=0;setBusy(true);ctl=new AbortController();
+  var pq=cpush({type:'bot',text:'',done:false}).then(function(m){bid=(m&&m.id)||0});
+  function pb(done,err){var txt=out;if(done&&!out)txt=el.textContent;pq=pq.then(function(){return cpush({type:'bot',id:bid,text:txt,done:done,err:!!err})})}
   try{
     var r=await fetch(B+'/v1/chat/completions',withAdm({method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
       body:JSON.stringify({messages:[{role:'system',content:cfg.system||t('sys')}].concat(hist.slice(-6)),stream:true,max_tokens:cfg.maxTokens||256,temperature:0.6})}));
@@ -246,16 +251,15 @@ async function ask(text,from){
       var ls_=buf.split('\n');buf=ls_.pop();
       for(var i=0;i<ls_.length;i++){var l=ls_[i];if(l.indexOf('data: ')!==0||l.indexOf('[DONE]')>0)continue;
         try{var d=JSON.parse(l.slice(6)).choices[0].delta.content;
-          if(d){out+=d;n++;el.textContent=out;log.scrollTop=log.scrollHeight;lastTps=(n/((Date.now()-t0)/1000)).toFixed(1)}}catch(_){}}}
+          if(d){out+=d;n++;el.textContent=out;log.scrollTop=log.scrollHeight;lastTps=(n/((Date.now()-t0)/1000)).toFixed(1);if(Date.now()-lastP>400){lastP=Date.now();pb(false)}}}catch(_){}}}
   }catch(er){if(er.name!=='AbortError'){el.textContent=t('c_err')+': '+er.message;el.parentNode.className+=' err'}}
-  if(out){hist.push({role:'assistant',content:out});chatLog.push({c:'bot',t:out})}else if(el.textContent==='…')el.textContent=t('c_noresp');
-  saveChat();
+  var bad=!out;if(out){hist.push({role:'assistant',content:out});chatLog.push({c:'bot',t:out})}else if(el.textContent==='…')el.textContent=t('c_noresp');
+  pb(true,bad);saveChat();
   setBusy(false);ctl=null;if(queue.length){var nx=queue.shift();ask(nx.t,nx.f)}
 }
 $('f').onsubmit=function(e){e.preventDefault();if(busy){if(ctl)ctl.abort();return}var v=inp.value.trim();if(!v)return;inp.value='';ask(v,'tv')};
 var chips=document.getElementsByClassName('chip');for(var ci=0;ci<chips.length;ci++)chips[ci].onclick=function(){ask(this.textContent,'tv')};
-$('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];chatLog=[];saveChat();log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
-log.onkeydown=function(e){if(e.keyCode===40){log.scrollTop+=140;e.preventDefault()}else if(e.keyCode===38){log.scrollTop-=140;e.preventDefault()}};
+$('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];chatLog=[];saveChat();cpush({type:'clear'});log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
 function listen(){var es=new EventSource(B+'/api/events?a='+encodeURIComponent(ADM));
   es.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.text){go('chat');ask(j.text,j.from)}}catch(_){}};
   es.onerror=function(){es.close();setTimeout(listen,3000)}}

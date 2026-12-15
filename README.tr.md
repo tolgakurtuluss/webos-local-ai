@@ -33,8 +33,8 @@ Kumandayla sohbet edebilir, QR kodu okutup telefondan yazabilir ya da ağındaki
 ## Özellikler
 
 - **Native yapay zekâ motoru:** ARMv7 (NEON) ve arm64 için statik `llama-server`, açılışta otomatik seçilir.
-- **Kumandaya uygun sohbet:** akan yanıtlar, öneriler, yeniden açılışta korunan geçmiş.
-- **Telefonla yaz:** Sohbet sekmesindeki QR kodu okut, yaz ya da dikte et.
+- **Kumandaya uygun sohbet:** akan yanıtlar, öneriler, yeniden açılışta korunan geçmiş. Magic Remote imleci olmadan, düz kumandanın yön tuşlarıyla da kullanılır.
+- **Telefondan sohbet:** Sohbet sekmesindeki QR kodu okut, yaz ya da dikte et, yanıtları telefonda canlı oku. Modeli yine TV çalıştırır.
 - **SSH'sız model yöneticisi:** işlemci, RAM ve depolamayı kontrol eder, cihaza uyan GGUF modelleri önerir, Hugging Face'ten SHA-256 doğrulamalı ve kaldığı yerden devam eden indirme yapar, herhangi bir GGUF deposunda arar, model siler.
 - **USB depolama:** iç bellek yetmediğinde modelleri USB bellekte tut.
 - **Tanılama:** çekirdek bazlı işlemci, bellek ve takas, model süreci kullanımı, sıcaklık, yanıt hızı.

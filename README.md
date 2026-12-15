@@ -33,8 +33,8 @@ You can chat with the remote, type from your phone by scanning a QR code, or let
 ## Features
 
 - **Native AI engine:** static `llama-server` for ARMv7 (NEON) and arm64, chosen automatically at start.
-- **Chat made for the remote:** streaming replies, suggestions, history that survives restarts.
-- **Write from your phone:** scan the QR code on the Chat tab and type or dictate.
+- **Chat made for the remote:** streaming replies, suggestions, history that survives restarts. Works with the arrow keys of a plain button remote too; no Magic Remote pointer needed.
+- **Chat from your phone:** scan the QR code on the Chat tab, type or dictate, and read the replies live on the phone. The TV still runs the model.
 - **Model manager, no SSH:** checks CPU, RAM and storage, recommends GGUF models that fit, downloads from Hugging Face with SHA-256 check and resume, searches any GGUF repository, deletes models.
 - **USB storage:** keep models on a USB drive when the internal storage is too small.
 - **Diagnostics:** per-core CPU, memory and swap, model process usage, temperature, reply speed.

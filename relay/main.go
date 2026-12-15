@@ -163,7 +163,8 @@ func send(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "tv", 503)
 		return
 	}
-	msg, _ := json.Marshal(map[string]string{"text": txt, "from": "phone"})
+	pm := phoneAddUser(txt, "phone")
+	msg, _ := json.Marshal(map[string]interface{}{"text": txt, "from": "phone", "id": pm.ID})
 	mu.Lock()
 	for ch := range subs {
 		select {
@@ -172,7 +173,7 @@ func send(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	mu.Unlock()
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, map[string]interface{}{"ok": true, "id": pm.ID})
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
@@ -214,10 +215,12 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 	})
 	mux.Handle("/health", only(proxy))
 	mux.Handle("/api/info", h(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, info()) }))
-	mux.Handle("/api/rotate", h(func(w http.ResponseWriter, r *http.Request) { newToken(); writeJSON(w, info()) }))
+	mux.Handle("/api/rotate", h(func(w http.ResponseWriter, r *http.Request) { newToken(); phoneKick(); writeJSON(w, info()) }))
 	mux.Handle("/api/events", h(events))
 	mux.HandleFunc("/api/ping", ping)
 	mux.HandleFunc("/api/send", send)
+	mux.HandleFunc("/api/phone/events", phoneEvents)
+	mux.Handle("/api/chat/push", h(chatPush))
 	mux.HandleFunc("/m", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, filepath.Join(ui, "m.html")) })
 	mux.Handle("/fonts/", http.StripPrefix("/fonts/", http.FileServer(http.Dir(filepath.Join(ui, "fonts")))))
 

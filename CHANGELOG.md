@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (in progress)
+- Phone chat: the phone page is now a full chat. Replies stream to the phone while the TV generates them (still one model on the TV, no extra RAM), and the page shows the last 40 messages when it opens. Changing the QR code disconnects phones that used the old code.
+- Button remote support: the arrow keys move focus between every button and field without a Magic Remote pointer, the chat box scrolls and then hands focus back, and the focus stays in place when a list is redrawn (Models, API, Settings, download bar).
+- Back key: goes to the menu, then to the Chat tab, and closes the app only from there (`disableBackHistoryAPI`).
+- Tests: `relay/phone_test.go` for the phone bridge, `tests/nav-test.js` for remote navigation, and the UI smoke test checks that the phone sees the TV chat.
+
 ## 0.6.1
 - Fix: the app could stay on "Starting service" forever when the Luna service ran restricted (jailed) and could not see the app folder. The service now detects this and the app shows the one-time `elevate-service` command (Homebrew Channel) right away.
 - Luna calls time out after 4–8 seconds instead of 25, so a failure is shown quickly.

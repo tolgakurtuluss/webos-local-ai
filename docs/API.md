@@ -37,5 +37,9 @@ Optional body fields: `max_tokens` (16-2048), `temperature` (0-2). Non-streaming
 Responses use `{"error": "<code>", "detail": "..."}`. Common codes: `unauthorized` (401), `api_disabled` (403),
 `not_ready` (503, engine not running or still loading), `not_found` (404), `bad_req` (400), `upstream` (502).
 
+## Phone page: `/m`, `/api/send`, `/api/phone/events`
+These use the one-time code from the QR (`t`), not an API key. `POST /api/send` with `{"t": "...", "text": "..."}` sends a message to the TV and returns `{"ok": true, "id": <n>}`.
+`GET /api/phone/events?t=...` is a Server-Sent Events stream: the first event is `{"type":"snap","msgs":[...]}` (the last 40 messages), then `{"type":"msg","msg":{...}}` whenever a message is added or a reply grows, `{"type":"clear"}` for a new chat and `{"type":"bye"}` when the code changes. At most 8 phones can listen at once.
+
 ## Not exposed to the network
-Management endpoints (`/api/*`, `/health`) answer only to the TV itself and need the admin token that the app reads at start (header `X-Yerel-Admin`). The token changes every time the background service starts.
+Management endpoints (`/api/*` except the phone endpoints above, `/health`) answer only to the TV itself and need the admin token that the app reads at start (header `X-Yerel-Admin`). The token changes every time the background service starts.
