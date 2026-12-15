@@ -22,6 +22,9 @@ type Config struct {
 	Autostart bool   `json:"autostart"`
 	System    string `json:"system"`
 	ModelDir  string `json:"modelDir"`
+	// TV komutları (sıfır değer = açık, eski ayar dosyaları da açık sayılır)
+	TVCmdsOff    bool `json:"tvCmdsOff"`
+	PhoneCmdsOff bool `json:"phoneCmdsOff"`
 }
 
 var (

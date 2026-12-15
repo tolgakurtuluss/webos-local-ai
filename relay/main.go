@@ -221,6 +221,10 @@ func routes(mux *http.ServeMux, only func(http.Handler) http.Handler, proxy http
 	mux.HandleFunc("/api/send", send)
 	mux.HandleFunc("/api/phone/events", phoneEvents)
 	mux.Handle("/api/chat/push", h(chatPush))
+	mux.Handle("/api/tv", h(tvAPI))
+	mux.HandleFunc("/api/phone/tv", phoneTV)
+	mux.HandleFunc("/api/phone/tv/done", phoneTVDone)
+	mux.HandleFunc("/tvcmd.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, filepath.Join(ui, "tvcmd.js")) })
 	mux.HandleFunc("/m", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, filepath.Join(ui, "m.html")) })
 	mux.Handle("/fonts/", http.StripPrefix("/fonts/", http.FileServer(http.Dir(filepath.Join(ui, "fonts")))))
 
@@ -426,6 +430,7 @@ func main() {
 	flag.StringVar(&dataDir, "data", "/home/root/llm", "config, logs and default model directory")
 	flag.StringVar(&initDir, "initd", initDir, "boot script directory (Homebrew Channel)")
 	flag.StringVar(&llamaBin, "llama", "llama-server", "llama-server binary")
+	flag.StringVar(&lunaBin, "luna", lunaBin, "luna-send binary (TV commands)")
 	tokenFile := flag.String("token-file", "", "file the admin token is written to (read by the app)")
 	flag.Parse()
 	_, p, _ := net.SplitHostPort(*listen)

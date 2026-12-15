@@ -9,8 +9,10 @@ head -c 100000 /dev/urandom > "$WORK/data/test.gguf"
 (cd "$ROOT/relay" && CGO_ENABLED=0 go build -o "$WORK/relay" .)
 (cd "$WORK/node" && npm init -y >/dev/null && npm install --silent jsdom >/dev/null)
 "$WORK/relay" -listen :18884 -data "$WORK/data" -llama "$ROOT/tests/fake-llama.py" -ui "$ROOT/app/ui" \
-  -token-file "$WORK/admin.token" -initd "$WORK/nope" > "$WORK/relay.log" 2>&1 &
+  -token-file "$WORK/admin.token" -initd "$WORK/nope" -luna "$ROOT/tests/fake-luna.sh" > "$WORK/relay.log" 2>&1 &
 for i in $(seq 1 40); do [ -s "$WORK/admin.token" ] && curl -s localhost:18884/api/version >/dev/null && break; sleep 0.25; done
+echo "== tv komutları"
+node "$ROOT/tests/tvcmd-test.js"
 echo "== kumanda"
 NODE_PATH="$WORK/node/node_modules" node "$ROOT/tests/nav-test.js"
 for lang in en tr; do

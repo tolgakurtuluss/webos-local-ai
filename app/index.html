@@ -41,6 +41,7 @@ h2.t{margin:0 0 20px;font-size:40px;font-weight:600;letter-spacing:-.025em}h3{ma
 #log{flex:1;overflow-y:auto;padding:0 8px 0 0}#log:focus{outline-offset:-4px}
 #empty{margin:80px auto 0;max-width:1000px}#empty h2{font-size:48px;font-weight:600;letter-spacing:-.03em;margin:0 0 10px}#empty p{color:var(--muted-foreground);margin:0 0 28px}
 .chip{display:block;width:100%;text-align:left;margin:0 0 12px;font-weight:400;background:transparent;border-color:var(--input);color:var(--foreground)}
+.cfm{margin-top:16px}
 .msg{max-width:1100px;margin:0 0 22px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .user{background:var(--secondary);padding:12px 22px;border-radius:calc(var(--radius) + 6px);margin-left:auto;width:fit-content}.tag{display:block;font-size:17px;color:var(--muted-foreground);margin-bottom:2px}
 .bot{display:flex;align-items:flex-start}.bot .av{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--secondary);color:var(--muted-foreground);margin-right:16px}
@@ -99,6 +100,7 @@ pre:empty{display:none}
 </main></div>
 <div id="boot"><div class="in"><h1 data-i="app"></h1><p id="bm"></p><div id="bx"></div></div></div>
 <script src="lang.js"></script>
+<script src="ui/tvcmd.js"></script>
 <script src="icons.js"></script>
 <script src="qr.js"></script>
 <script src="nav.js"></script>
@@ -232,7 +234,27 @@ function restoreChat(){var raw=ls('chat');if(!raw)return syncPhone();try{var o=J
   chatLog.forEach(function(m){add(m.c,m.t,m.g||'')});log.appendChild(h('div','msg sub',t('c_restored')));syncPhone()}
 function add(c,x,tag){var d=h('div','msg '+c);if(c==='bot'){var av=h('span','av');av.innerHTML=icon('bot',24);d.appendChild(av)}if(tag)d.appendChild(h('span','tag',tag));var b=h('span',null,x);d.appendChild(b);log.appendChild(d);log.scrollTop=log.scrollHeight;return b}
 function setBusy(v){busy=v;goB.textContent=v?t('c_stop'):t('c_send')}
+/* TV komutları: sabit kalıplar tanınır, relay luna-send ile yapar; modele gitmez. */
+var scrOff=false;
+function tvAdd(text,reply,err,tag){var e=$('empty');if(e)e.remove();add('user',text,tag||'');chatLog.push({c:'user',t:text,g:tag||''});
+  var x=add('bot',reply);if(err)x.parentNode.className+=' err';chatLog.push({c:'bot',t:reply});saveChat();return x}
+function tvCall(c){return post('/api/tv',c).catch(function(e){return{ok:false,code:'failed',detail:E(e)}})}
+function tvDone(c,r){if(c.cmd==='screen_off'&&r.ok)scrOff=true;if(c.cmd==='screen_on'&&r.ok)scrOff=false}
+async function tvDo(c,text){
+  if(c.cmd==='screen_off'){tvConfirm(c,text);return true}
+  var r=await tvCall(c);if(!r.ok&&r.code==='not_found')return false;
+  var rep=TVCMD.say(c,r,L);tvAdd(text,rep,!r.ok);tvDone(c,r);
+  cpush({type:'user',text:text,from:'tv'});cpush({type:'bot',text:rep,done:true,err:!r.ok});return true}
+function tvConfirm(c,text){var e=$('empty');if(e)e.remove();add('user',text,'');var x=add('bot',TVCMD.t(L,'cf')),box=h('div','cfm');
+  function fin(rep,err){box.remove();x.textContent=rep;if(err)x.parentNode.className+=' err';chatLog.push({c:'user',t:text,g:''},{c:'bot',t:rep});saveChat();
+    cpush({type:'user',text:text,from:'tv'});cpush({type:'bot',text:rep,done:true,err:!!err});inp.focus()}
+  var y=btn(TVCMD.t(L,'cf_yes'),'sm',async function(){var r=await tvCall(c);fin(TVCMD.say(c,r,L),!r.ok);tvDone(c,r)});
+  var n=btn(TVCMD.t(L,'cf_no'),'sm sec',function(){fin(TVCMD.t(L,'cf_cancel'))});n.style.marginLeft='14px';
+  box.appendChild(y);box.appendChild(n);x.parentNode.appendChild(box);log.scrollTop=log.scrollHeight;n.focus()}
+// ekran kapalıyken kumandada bir tuşa basılırsa ekranı geri aç
+document.addEventListener('keydown',function(){if(scrOff){scrOff=false;tvCall({cmd:'screen_on'})}},true);
 async function ask(text,from){
+  if(from!=='phone'&&!cfg.tvCmdsOff&&window.TVCMD){var c=TVCMD.parse(text);if(c&&await tvDo(c,text))return}
   if(busy){queue.push({t:text,f:from});return}
   var e=$('empty');if(e)e.remove();
   var tg=from==='phone'?t('c_phone'):'';add('user',text,tg);chatLog.push({c:'user',t:text,g:tg});
@@ -261,7 +283,9 @@ $('f').onsubmit=function(e){e.preventDefault();if(busy){if(ctl)ctl.abort();retur
 var chips=document.getElementsByClassName('chip');for(var ci=0;ci<chips.length;ci++)chips[ci].onclick=function(){ask(this.textContent,'tv')};
 $('new').onclick=function(){if(ctl)ctl.abort();queue=[];hist=[];chatLog=[];saveChat();cpush({type:'clear'});log.textContent='';log.appendChild(h('div','msg sub',t('c_newmsg')));inp.focus()};
 function listen(){var es=new EventSource(B+'/api/events?a='+encodeURIComponent(ADM));
-  es.onmessage=function(m){try{var j=JSON.parse(m.data);if(j.text){go('chat');ask(j.text,j.from)}}catch(_){}};
+  es.onmessage=function(m){try{var j=JSON.parse(m.data);
+    if(j.type==='cmd'){tvAdd(j.text,j.reply,j.err,t('c_phone'));if(!j.err&&j.cmd==='screen_off')scrOff=true;if(!j.err&&j.cmd==='screen_on')scrOff=false;return}
+    if(j.text){go('chat');ask(j.text,j.from)}}catch(_){}};
   es.onerror=function(){es.close();setTimeout(listen,3000)}}
 
 /* ---------- modeller ---------- */
@@ -445,6 +469,11 @@ function renderSettings(){
   function save(rs){return post('/api/config'+(rs?'?restart=1':''),pend).then(function(j){cfg=j;poll();if(rs)setTimeout(poll,800)}).catch(function(e){alert(E(e))})}
   c3.appendChild(btn(t('s_save'),'sec',function(){save(false)}));var rb=btn(t('s_saverst'),'',function(){save(true)});rb.style.marginLeft='14px';c3.appendChild(rb);
   body.appendChild(h('h3',null,t('s_params')));body.appendChild(c3);
+  // TV komutları (hemen kaydedilir)
+  var c6=h('div','card');function tvset(k,v){var o={};o[k]=!v;pend[k]=!v;post('/api/config',o).then(function(j){cfg=j}).catch(function(e){alert(E(e))})}
+  c6.appendChild(h('div','sub',t('s_tv_chat')+' — '+t('s_tv_chat_h')));c6.appendChild(seg([true,false],!cfg.tvCmdsOff,function(v){tvset('tvCmdsOff',v)},function(v){return v?t('s_on'):t('s_offv')}));
+  c6.appendChild(h('div','sub',t('s_tv_phone')+' — '+t('s_tv_phone_h')));c6.appendChild(seg([true,false],!cfg.phoneCmdsOff,function(v){tvset('phoneCmdsOff',v)},function(v){return v?t('s_on'):t('s_offv')}));
+  body.appendChild(h('h3',null,t('s_tv')));body.appendChild(c6);
   // günlük
   var c4=h('div','card'),pre=h('pre',null,'…');
   function lg(){api('/api/log').then(function(j){pre.textContent=j.lines.join('\n')||t('s_empty')}).catch(function(){pre.textContent='—'})}

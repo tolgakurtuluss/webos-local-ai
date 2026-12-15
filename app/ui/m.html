@@ -29,6 +29,7 @@ button:disabled{opacity:.5}.hint{color:var(--mu);font-size:13px;margin:0;padding
 <div id="list"><div id="empty"></div></div>
 <div id="msg"></div><p class="hint" id="hint"></p>
 <form id="f"><textarea id="t" rows="1" maxlength="500" enterkeyhint="send"></textarea><button id="b" type="submit"></button></form>
+<script src="/tvcmd.js"></script>
 <script>
 var D={
 tr:{title:"TV’ye yaz",ph:"Mesajını yaz",send:"Gönder",hint:"Klavyedeki mikrofon simgesiyle sesli de yazabilirsin.",conn:"Bağlanıyor…",ok:"TV’ye bağlı",off:"TV uygulaması açık değil",bad:"Kod geçersiz, TV’deki QR’ı yeniden okut",net:"Ağa ulaşılamıyor",sent:"Gönderildi, yanıt TV’de görünür.",e403:"Kod geçersiz. TV’deki QR’ı yeniden okut.",e503:"TV’de YEREL açık değil.",empty:"Mesajların ve TV’nin yanıtları burada görünür.",tv:"TV’den",typing:"yazıyor",efail:"Gönderilemedi."},
@@ -64,10 +65,19 @@ var ta=$('t');
 function grow(){ta.style.height='auto';ta.style.height=Math.min(140,ta.scrollHeight+2)+'px'}
 ta.addEventListener('input',grow);
 ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('f').requestSubmit?$('f').requestSubmit():$('b').click()}});
-$('f').onsubmit=function(e){e.preventDefault();var v=ta.value.trim();if(!v||bad)return;$('b').disabled=true;msg('');
-  fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:T,text:v})}).then(function(r){
+function jpost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+function r403(){msg(S.e403,1);bad=true;setSt(false,S.bad)}
+function plain(v){return jpost('/api/send',{t:T,text:v}).then(function(r){
     if(r.ok){ta.value='';grow()}
-    else if(r.status===403){msg(S.e403,1);bad=true;setSt(false,S.bad)}else if(r.status===503)msg(S.e503,1);else msg(S.efail,1)
-  }).catch(function(){msg(S.net,1)}).then(function(){$('b').disabled=false;status()})};
+    else if(r.status===403)r403();else if(r.status===503)msg(S.e503,1);else msg(S.efail,1)})}
+// TV komutu: relay doğrudan yapar (TV'de YEREL açık olmasa da); ad bulunamazsa normal mesaj olarak gider.
+function tvcmd(c,v){return jpost('/api/phone/tv',{t:T,text:v,cmd:c.cmd,arg:c.arg||'',n:c.n||0}).then(function(r){
+    if(r.status===403){r403();return}if(!r.ok){msg(S.efail,1);return}
+    return r.json().then(function(j){if(!j.ok&&j.code==='not_found')return plain(v);ta.value='';grow();
+      return jpost('/api/phone/tv/done',{t:T,key:j.key,reply:TVCMD.say(c,j,l)})})})}
+$('f').onsubmit=function(e){e.preventDefault();var v=ta.value.trim();if(!v||bad)return;
+  var c=window.TVCMD&&TVCMD.parse(v);if(c&&c.cmd==='screen_off'&&!confirm(TVCMD.t(l,'cf_phone')))return;
+  $('b').disabled=true;msg('');
+  (c?tvcmd(c,v):plain(v)).catch(function(){msg(S.net,1)}).then(function(){$('b').disabled=false;status()})};
 status();connect();setInterval(status,5000);
 </script></body></html>

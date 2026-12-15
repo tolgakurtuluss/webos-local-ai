@@ -35,6 +35,7 @@ Kumandayla sohbet edebilir, QR kodu okutup telefondan yazabilir ya da ağındaki
 - **Native yapay zekâ motoru:** ARMv7 (NEON) ve arm64 için statik `llama-server`, açılışta otomatik seçilir.
 - **Kumandaya uygun sohbet:** akan yanıtlar, öneriler, yeniden açılışta korunan geçmiş. Magic Remote imleci olmadan, düz kumandanın yön tuşlarıyla da kullanılır.
 - **Telefondan sohbet:** Sohbet sekmesindeki QR kodu okut, yaz ya da dikte et, yanıtları telefonda canlı oku. Modeli yine TV çalıştırır.
+- **TV komutları:** sohbete ya da telefona "sesi kıs", "sesi 20 yap", "YouTube'u aç", "HDMI 2'ye geç" veya "ekranı kapat" yaz, TV yapsın. Ayarlar'dan kapatılabilir.
 - **SSH'sız model yöneticisi:** işlemci, RAM ve depolamayı kontrol eder, cihaza uyan GGUF modelleri önerir, Hugging Face'ten SHA-256 doğrulamalı ve kaldığı yerden devam eden indirme yapar, herhangi bir GGUF deposunda arar, model siler.
 - **USB depolama:** iç bellek yetmediğinde modelleri USB bellekte tut.
 - **Tanılama:** çekirdek bazlı işlemci, bellek ve takas, model süreci kullanımı, sıcaklık, yanıt hızı.
@@ -122,7 +123,7 @@ Hata, TV bildirimi ve fikirler için [issue aç](../../issues). [Hata bildirimi]
 
 | Klasör | İçerik |
 |---|---|
-| `app/` | TV uygulaması: `index.html` (arayüz), `lang.js` (çeviriler), `ui/m.html` (telefon sayfası), `start.sh` |
+| `app/` | TV uygulaması: `index.html` (arayüz), `lang.js` (çeviriler), `ui/m.html` (telefon sayfası), `ui/tvcmd.js` (TV komutu kalıpları), `start.sh` |
 | `service/` | Arka plan servisini uygulamadan başlatıp durduran Luna JS servisi |
 | `relay/` | Go servisi: motor yöneticisi, model ve depolama yönetimi, tanılama, telefon köprüsü, API |
 | `scripts/` | derleme, paketleme ve arayüz duman testi betikleri |
